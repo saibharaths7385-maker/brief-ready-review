@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('home to local analysis workflow, through to export', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByText('Turn vague requests into')).toBeVisible();
 
   /* Fix L: the select is labelled "Choose sample request", not "Try a sample request". */
@@ -21,6 +21,7 @@ test('home to local analysis workflow, through to export', async ({ page }) => {
   /* Interactive evidence highlight: select the first confirmed requirement. */
   const firstRequirement = page.locator('section[aria-label="Requirements panel"] article button').first();
   await firstRequirement.click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   await expect(page.locator('mark').first()).toBeVisible();
 
   /* Brief editor: edit, then export must reflect the edited content. */
@@ -33,6 +34,7 @@ test('home to local analysis workflow, through to export', async ({ page }) => {
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain('.md');
+  expect((await import('node:fs')).readFileSync(await download.path(), 'utf8')).toContain('E2E Edited Brief Title');
 
   /* Copy flow does not crash. */
   await page.getByRole('button', { name: 'Copy brief' }).click();

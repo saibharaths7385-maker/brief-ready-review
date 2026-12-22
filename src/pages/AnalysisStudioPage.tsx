@@ -173,7 +173,7 @@ export default function AnalysisStudioPage({
           <h1 className="text-3xl font-bold">Analysis studio</h1>
         </div>
         {analysis && (
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#172230]">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#172230]">
             <span className="font-semibold text-muted dark:text-slate-400">Completeness</span>
             <span className="flex h-2 w-28 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700" role="img"
               aria-label={`${confirmedReqs.length} confirmed, ${unclearReqs.length} unclear, ${analysis.missing.length} missing`}>
