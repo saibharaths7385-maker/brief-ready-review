@@ -28,3 +28,4 @@ export function classifyProject(text: string): { type: ProjectType; confidence: 
 export function classifyProjectType(text: string): ProjectType {
   return classifyProject(text).type;
 }
+

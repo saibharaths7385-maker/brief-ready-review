@@ -59,3 +59,4 @@ flowchart LR
 
 Offsets use JavaScript string indices (UTF-16 code units), not UTF-8 bytes.
 The analyzer enforces a 50,000-character input limit.
+

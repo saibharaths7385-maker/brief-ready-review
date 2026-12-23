@@ -119,3 +119,4 @@ describe('readiness scoring rules (Fix H)', () => {
     expect(explained).toBe(75);
   });
 });
+

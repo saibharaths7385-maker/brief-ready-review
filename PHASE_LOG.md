@@ -45,3 +45,34 @@ extracted as a confirmed objective, "no login required" remains a constraint.
 GitHub Pages workflow added (`.github/workflows/deploy.yml`, CI test+build, deploy on push,
 `VITE_BASE_PATH=/brief-ready-review/`), bundle + zip regenerated, push instructions
 documented for the owner (no credentials in the review environment).
+
+## Phase 2 — 15-module upgrade (2026-12-22)
+
+- **M1–M5 engine:** the ten named failures fixed (stated-role needs, deferred
+  futures, undecided responsibilities, hosting-in-budget, bare deadlines,
+  operational vs approval conditions, cross-category duplicates, ambiguity
+  questions); statuses extended (deferred/proposed/excluded/conditional kinds);
+  stakeholders/responsibilities/commercial extraction modules verified by 23/23
+  intelligence tests and the full regression suite.
+- **M6 multilingual core:** `src/i18n/` (modular catalogs, `en` + `hi`),
+  `detect.ts` script/stopword detection for 13 languages, honest capability
+  badges (`full/ui/rules/detection`), Hindi brief/questions translation with
+  English fallback, critical “extraction unavailable” question for non-English
+  input, RTL-ready brief metadata. English byte-stability locked by tests.
+- **M7–M11 frontend:** design system (`index.css`: 5 themes, typography scale,
+  components, print/reduced-motion), shell (collapsible sidebar, project
+  switcher, breadcrumbs, theme/language menus, command palette, mobile drawer +
+  bottom nav), Overview dashboard (real data only), three-panel studio with
+  search/category/stakeholder filters, requirement inspector (interpretation,
+  assurance, question, consequences), resizable columns + mobile tabs, brief
+  editor (section jump-nav, drag-and-drop reorder, Markdown preview, download
+  CTA), Deliverables/Questions/Risks pages, SVG charts, skeletons/empty states.
+- **M12–M13 testing:** 252/252 unit tests (dev dataset P/R/F1 1.000, unseen
+  13/13 at recall 1.000, multilingual 13/13 — reported separately), tsc 0,
+  4/4 Playwright specs (workflow, i18n, palette, mobile), production build
+  code-split per page.
+- **M14 perf/deploy:** React.lazy page chunks (main bundle 129 kB gzip),
+  static-only hosting, no paid APIs, privacy unchanged.
+- **M15 deliverables:** updated README, test report, i18n capability matrix,
+  limitations, demo script, regenerated source bundle/zip.
+

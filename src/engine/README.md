@@ -29,3 +29,4 @@ No LLM, no network, no randomness — every output is reproducible and unit-test
 2. Negated or undecided clauses never become positive requirements.
 3. Nothing is invented — anything not present in the source stays "missing" or "unclear".
 4. Every rule above is covered by tests in [`../../tests/`](../../tests/README.md).
+

@@ -84,3 +84,4 @@ describe('requirement classification separation (Fix G)', () => {
     expect(analysis.suggestions.length).toBeGreaterThan(0);
   });
 });
+

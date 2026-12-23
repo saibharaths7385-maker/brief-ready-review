@@ -24,7 +24,7 @@ test('home to local analysis workflow, through to export', async ({ page }) => {
   await expect(page.locator('mark').first()).toBeVisible();
 
   /* Brief editor: edit, then export must reflect the edited content. */
-  await page.getByRole('button', { name: 'Brief editor' }).click();
+  await page.getByRole('button', { name: 'Project brief' }).click();
   await expect(page.getByRole('heading', { name: 'Brief editor' })).toBeVisible();
   const titleInput = page.getByLabel('Project title');
   await titleInput.fill('E2E Edited Brief Title');
@@ -38,8 +38,9 @@ test('home to local analysis workflow, through to export', async ({ page }) => {
   await page.getByRole('button', { name: 'Copy brief' }).click();
 
   /* Settings: theme toggle and privacy copy render. */
-  await page.getByRole('button', { name: 'Settings & help' }).click();
-  await expect(page.getByRole('heading', { name: 'Settings & help' })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await page.getByRole('button', { name: 'Dark' }).click();
   await expect(page.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
 });
+

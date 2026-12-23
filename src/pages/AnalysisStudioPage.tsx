@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Clipboard, Play, RotateCcw, Sparkles, Loader2, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Clipboard, Play, RotateCcw, Sparkles, Loader2, ChevronRight, Search, Users } from 'lucide-react';
 import type { Analysis, Project, ProjectType, Requirement } from '../types';
 import { PROJECT_TYPES } from '../types';
 import { SAMPLE_REQUESTS } from '../templates/samples';
 import { isEvidenceValid, isEvidenceSemanticSupport } from '../engine/evidence';
+import { requirementDisposition } from '../engine/classification';
+import { useI18n, useT } from '../i18n';
 
 const TYPE_LABELS: Record<ProjectType, string> = {
   'business-website': 'Business website', 'ecommerce-website': 'E-commerce website',
@@ -68,7 +70,13 @@ function RequirementCard({ item, original, selected, onSelect, onEdit }: {
           </span>
           <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-700">{item.category}</span>
           {item.optional && <span className="rounded-full bg-violet-50 px-2 py-1 text-[11px] text-violet-800 dark:bg-violet-950 dark:text-violet-200">Optional</span>}
-          {item.conditional && <span className="rounded-full bg-orange-50 px-2 py-1 text-[11px] text-orange-800 dark:bg-orange-950 dark:text-orange-200">Conditional</span>}
+          {item.conditional && <span className="rounded-full bg-orange-50 px-2 py-1 text-[11px] text-orange-800 dark:bg-orange-950 dark:text-orange-200">Conditional{item.conditionKind ? ` · ${item.conditionKind}` : ''}</span>}
+          {item.deferred && <span className="rounded-full bg-sky-50 px-2 py-1 text-[11px] text-sky-800 dark:bg-sky-950 dark:text-sky-200">Deferred · future</span>}
+          {item.proposed && <span className="rounded-full bg-cyan-50 px-2 py-1 text-[11px] text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200">Proposed</span>}
+          {item.excluded && <span className="rounded-full bg-rose-50 px-2 py-1 text-[11px] text-rose-800 dark:bg-rose-950 dark:text-rose-200">Excluded</span>}
+          <span className="rounded-full px-2 py-1 text-[11px] font-semibold" style={{background:'var(--brand-soft)', color:'var(--brand)'}}>{requirementDisposition(item)}</span>
+          {item.stakeholder && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[11px] dark:bg-slate-700"><Users size={10}/> {item.stakeholder}</span>}
+          {item.recurring && <span className="rounded-full bg-teal-50 px-2 py-1 text-[11px] text-teal-800 dark:bg-teal-950 dark:text-teal-200">Repeats {item.recurring}</span>}
         </div>
         <p className="mt-2 font-medium">{item.text}</p>
         <p className="mt-1 text-xs leading-5 text-muted dark:text-slate-400">{item.explanation}</p>
@@ -103,9 +111,33 @@ export default function AnalysisStudioPage({
   const [typeOverride, setTypeOverride] = useState<ProjectType | null>(project.projectTypeOverride);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'confirmed' | 'unclear'>('all');
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [groupByStakeholder, setGroupByStakeholder] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'input' | 'requirements' | 'inspector'>('input');
+  const [widths, setWidths] = useState({ left: 34, mid: 36 });
+  const gridRef = useRef<HTMLDivElement>(null);
+  const draggingRef = useRef<'left' | 'mid' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { setText(project.rawText); setTypeOverride(project.projectTypeOverride); setSelected(null); setFilter('all'); setError(''); }, [project.id]);
+  const { locale } = useI18n();
+  const t = useT();
+  useEffect(() => { setText(project.rawText); setTypeOverride(project.projectTypeOverride); setSelected(null); setFilter('all'); setSearch(''); setCategoryFilter('all'); setGroupByStakeholder(false); setError(''); }, [project.id]);
+
+  /* Resizable columns (pointer drag); only active at ≥1280px per CSS. */
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      if (!draggingRef.current || !gridRef.current) return;
+      const rect = gridRef.current.getBoundingClientRect();
+      const pct = ((event.clientX - rect.left) / rect.width) * 100;
+      if (draggingRef.current === 'left') setWidths(w => ({ ...w, left: Math.min(46, Math.max(22, pct)) }));
+      else setWidths(w => ({ ...w, mid: Math.min(48, Math.max(24, pct - w.left - 3)) }));
+    };
+    const onUp = () => { draggingRef.current = null; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+  }, []);
   const analysis = project.analysis;
   const selectedRequirement = useMemo(
     () => analysis?.requirements.find(r => r.id === selected) ?? null,
@@ -163,7 +195,61 @@ export default function AnalysisStudioPage({
 
   const confirmedReqs = analysis?.requirements.filter(r => r.status === 'confirmed' && r.source === 'client') ?? [];
   const unclearReqs = analysis?.requirements.filter(r => r.status === 'unclear' || r.source === 'user') ?? [];
-  const visibleReqs = filter === 'confirmed' ? confirmedReqs : filter === 'unclear' ? unclearReqs : [...confirmedReqs, ...unclearReqs];
+  const baseReqs = filter === 'confirmed' ? confirmedReqs : filter === 'unclear' ? unclearReqs : [...confirmedReqs, ...unclearReqs];
+  const searchedReqs = (() => {
+    const q = search.trim().toLowerCase();
+    return baseReqs.filter(r =>
+      (categoryFilter === 'all' || r.category === categoryFilter) &&
+      (!q || r.text.toLowerCase().includes(q) || r.category.includes(q) ||
+        (r.stakeholder ?? '').toLowerCase().includes(q) || (r.evidence?.quote.toLowerCase().includes(q) ?? false))
+    );
+  })();
+  const visibleReqs = searchedReqs;
+  const stakeholderGroups = useMemo(() => {
+    if (!groupByStakeholder) return null;
+    const named = new Map<string, typeof searchedReqs>();
+    const unnamed: typeof searchedReqs = [];
+    for (const r of searchedReqs) {
+      const key = r.stakeholder ?? '— unattributed —';
+      if (!named.has(key)) named.set(key, []);
+      named.get(key)!.push(r);
+      if (!r.stakeholder) unnamed.push(r);
+    }
+    return [...named.entries()];
+  }, [groupByStakeholder, searchedReqs]);
+  const availableCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of baseReqs) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [baseReqs]);
+
+  const CATEGORY_MISSING_KEY: Record<string, string> = {
+    budget: 'budget', timeline: 'timeline', acceptance: 'acceptance', audience: 'audience',
+    design: 'design', content: 'content', platform: 'platform', technology: 'roles',
+    features: 'features', pages: 'features', functional: 'features',
+    constraints: 'scope', nonfunctional: 'security', objective: 'objective'
+  };
+  const relatedQuestionFor = (r: Requirement): string => {
+    if (!analysis) return '';
+    const amb = analysis.ambiguities.find(a => r.text.toLowerCase().includes(a.phrase.toLowerCase()));
+    if (amb) return amb.question;
+    const key = CATEGORY_MISSING_KEY[r.category];
+    const missing = key ? analysis.missing.find(m => m.key === key) : undefined;
+    if (missing) return missing.question;
+    const roleQ = analysis.questions.find(q => r.stakeholder && q.text.toLowerCase().includes(r.stakeholder.toLowerCase()));
+    if (roleQ) return roleQ.text;
+    return 'No dedicated question — verify this interpretation against the source quotation.';
+  };
+  const consequencesFor = (r: Requirement): string => {
+    if (r.deferred) return 'Listed as a future possibility; treating it as a current commitment would overstate scope.';
+    if (r.proposed) return 'Proposed only — including it without an explicit decision would invent scope.';
+    if (r.excluded) return 'If this exclusion is wrong, the client may expect work that is currently out of scope.';
+    if (r.conditionKind === 'approval') return 'Work cannot start until the approval step is confirmed with the client.';
+    if (r.conditionKind === 'operational') return 'Behaviour applies only under the stated condition; documenting it prevents over-promising.';
+    if (r.status === 'unclear') return 'Unresolved wording can cause scope or acceptance disputes during review.';
+    if (r.optional) return 'Optional items must not be scheduled as commitments without client confirmation.';
+    return 'If this interpretation is wrong, scope, cost, or acceptance expectations may be disputed.';
+  };
 
   return (
     <div className="space-y-5">
@@ -188,9 +274,20 @@ export default function AnalysisStudioPage({
         )}
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-3">
+      {/* Mobile single-panel navigation */}
+      <div className="studio-tabs xl:hidden" role="tablist" aria-label="Studio panels">
+        {([['input', '1 · Message'], ['requirements', '2 · Requirements'], ['inspector', '3 · Inspector']] as const).map(([value, label]) => (
+          <button key={value} role="tab" aria-selected={mobileTab === value} onClick={() => setMobileTab(value)}
+            className="chip" style={mobileTab === value ? { background: 'var(--brand-soft)', color: 'var(--brand)', borderColor: 'var(--brand)' } : undefined}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div ref={gridRef} className="studio-grid items-start"
+        style={{ '--col-left': `${widths.left}%`, '--col-mid': `${widths.mid}%` } as CSSProperties}>
         {/* ── Panel 1: original request + evidence highlight ─────────────── */}
-        <section aria-label="Original request panel" className="surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230]">
+        <section aria-label="Original request panel" className={`studio-panel surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230] ${mobileTab === 'input' ? 'is-active' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">1 · Original client message</h2>
@@ -250,8 +347,11 @@ export default function AnalysisStudioPage({
           </div>
         </section>
 
+        <div className="studio-handle" aria-hidden="true"
+          onPointerDown={() => { draggingRef.current = 'left'; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
+
         {/* ── Panel 2: analyzed requirements ─────────────────────────────── */}
-        <section aria-label="Requirements panel" className="space-y-5">
+        <section aria-label="Requirements panel" className={`studio-panel space-y-5 ${mobileTab === 'requirements' ? 'is-active' : ''}`}>
           {!analysis ? (
             <div className="surface rounded-2xl border border-dashed border-line bg-white p-8 text-center dark:border-slate-700 dark:bg-[#172230]">
               <Sparkles className="mx-auto mb-3 text-brand" size={28} />
@@ -295,8 +395,51 @@ export default function AnalysisStudioPage({
                 </div>
                 <p className="mb-3 mt-1 text-xs text-muted dark:text-slate-400">Every confirmed client item carries an exact, locally verified quotation.</p>
 
+                {analysis.detectedLanguage && analysis.detectedLanguage.code !== 'en' && (
+                  <div className="mb-3 rounded-lg border px-3 py-2 text-xs"
+                    style={{ borderColor: 'var(--warn-border, #f0b429)', background: 'var(--warn-bg, #fff7e6)' }}
+                    role="status">
+                    <strong>Detected language: {analysis.detectedLanguage.label}</strong>
+                    {analysis.detectedLanguage.mixed ? ' (mixed-language input).' : '.'} Extraction rules currently run on English only —
+                    requirements below come from English-compatible text, and untranslated quotation evidence is preserved as written.
+                    {t('i18n.extractionUnavailable')}
+                  </div>
+                )}
+
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <div className="relative min-w-[180px] flex-1">
+                    <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" style={{color:'var(--fg-faint)'}}/>
+                    <input aria-label="Search requirements" value={search} onChange={e => setSearch(e.target.value)}
+                      placeholder="Search requirements, evidence, stakeholders…"
+                      className="input pl-8 py-1.5 text-xs"/>
+                  </div>
+                  <select aria-label="Filter by category" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
+                    className="select w-auto py-1.5 text-xs">
+                    <option value="all">All categories</option>
+                    {availableCategories.map(([key, count]) => (
+                      <option key={key} value={key}>{key} ({count})</option>
+                    ))}
+                  </select>
+                  <button onClick={() => setGroupByStakeholder(v => !v)} aria-pressed={groupByStakeholder}
+                    className="chip" style={groupByStakeholder ? {background:'var(--brand-soft)', color:'var(--brand)', borderColor:'var(--brand)'} : undefined}>
+                    <Users size={12}/> Group by stakeholder
+                  </button>
+                </div>
+
                 <div className="space-y-3">
-                  {visibleReqs.map(r => (
+                  {stakeholderGroups
+                    ? stakeholderGroups.map(([stakeholder, items]) => (
+                      <div key={stakeholder} className="space-y-3">
+                        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase" style={{color:'var(--fg-faint)'}}>
+                          <Users size={12}/> {stakeholder} · {items.length}
+                        </p>
+                        {items.map(r => (
+                          <RequirementCard key={r.id} item={r} original={text} selected={selected === r.id}
+                            onSelect={() => setSelected(r.id)} onEdit={() => editRequirement(r)} />
+                        ))}
+                      </div>
+                    ))
+                    : visibleReqs.map(r => (
                     <RequirementCard key={r.id} item={r} original={text} selected={selected === r.id}
                       onSelect={() => setSelected(r.id)} onEdit={() => editRequirement(r)} />
                   ))}
@@ -328,8 +471,11 @@ export default function AnalysisStudioPage({
           )}
         </section>
 
-        {/* ── Panel 3: evidence, readiness, questions, risks ──────────────── */}
-        <section aria-label="Evidence and intelligence panel" className="space-y-5">
+        <div className="studio-handle" aria-hidden="true"
+          onPointerDown={() => { draggingRef.current = 'mid'; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
+
+        {/* ── Panel 3: requirement inspector + intelligence ───────────────── */}
+        <section aria-label="Evidence and intelligence panel" className={`studio-panel space-y-5 ${mobileTab === 'inspector' ? 'is-active' : ''}`}>
           {!analysis && (
             <div className="surface rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted dark:border-slate-700 dark:bg-[#172230] dark:text-slate-300">
               Analysis output — evidence, readiness, questions and risks — will appear here.
@@ -365,6 +511,28 @@ export default function AnalysisStudioPage({
                     ) : (
                       <p className="text-xs text-amber-800 dark:text-amber-200">No source quotation — this item cannot be client-confirmed.</p>
                     )}
+                    <div className="rounded-lg p-3 text-xs" style={{background:'var(--bg-sunken)'}}>
+                      <div className="mb-1 font-semibold">Interpretation</div>
+                      <p style={{color:'var(--fg-muted)'}}>{selectedRequirement.explanation}</p>
+                      <div className="mt-2 mb-1 font-semibold">Confidence · rule-based assurance</div>
+                      <p style={{color:'var(--fg-muted)'}}>
+                        {!selectedRequirement.evidence
+                          ? 'No source quotation — cannot be client-confirmed.'
+                          : isEvidenceSemanticSupport(text, selectedRequirement)
+                            ? 'Exact quotation with semantic support: the quote contains the words and context this interpretation claims.'
+                            : 'Exact quotation only: wording exists in the source but weakly supports this interpretation — displayed as unclear.'}
+                        {` Status ${selectedRequirement.status} · disposition ${requirementDisposition(selectedRequirement)}.`}
+                      </p>
+                      <div className="mt-2 mb-1 font-semibold">Relevant clarification question</div>
+                      <p style={{color:'var(--fg-muted)'}}>{relatedQuestionFor(selectedRequirement)}</p>
+                      <div className="mt-2 mb-1 font-semibold">Potential consequences if unresolved</div>
+                      <p style={{color:'var(--fg-muted)'}}>{consequencesFor(selectedRequirement)}</p>
+                      {locale !== 'en' && (
+                        <p className="mt-2 text-[10px]" style={{color:'var(--fg-faint)'}}>
+                          Translation of quotations is not available offline for this locale — the exact original is preserved above.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-muted dark:bg-[#111b28]">Select a requirement in panel 2 to inspect its evidence, offsets and semantic support.</p>
@@ -471,3 +639,4 @@ export default function AnalysisStudioPage({
     </div>
   );
 }
+

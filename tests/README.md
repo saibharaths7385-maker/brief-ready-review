@@ -1,28 +1,29 @@
 # tests/ — unit & integration suite (Vitest)
 
-**203 tests in 10 files, all passing.** Pure logic only — no browser, no network.
+**252 tests in 13 files, all passing.** Pure logic only — no browser, no network.
 
 ```bash
 npm test          # or: npx vitest run
 ```
 
-| File | Covers |
-|---|---|
-| `extraction.test.ts` (41) | Budget, timeline (6 deadline forms), technology segmentation, negation/exclusions, mixed clauses, undecided technologies, Unicode offsets, boundaries. |
-| `engine.test.ts` (67) | End-to-end analysis: objective, ambiguity, missing info, negotiation points, question dedup, AI-assist rules (mocked API), classification, pricing exclusions. |
-| `brief.test.ts` (20) | Brief creation, merging with user edits, export projections (Markdown/JSON/checklist/questionnaire). |
-| `readiness.test.ts` (13) | Every scoring rule, penalties, empty-input behaviour. |
-| `dataset.test.ts` (4) | **The honest metrics**: runs the engine over `dataset.ts` and computes precision / recall / F1 / evidence-exactness / semantic-support at runtime; thresholds enforced (≥ 0.8). |
-| `evidence.test.ts` (11) | Word-alignment spans, substring + semantic support checks. |
-| `questions.test.ts` (10) | Question generation, relevance, ordering, no-duplicates. |
-| `persistence.test.ts` (13) | localStorage round-trip, corrupt-backup recovery, import validation, 200-project cap. |
-| `classification.test.ts` (11) | Status and priority rules. |
-| `ambiguity.test.ts` (13) | Ambiguity reason codes and false-positive gates. |
+| File | Tests | Covers |
+|---|---|---|
+| `engine.test.ts` | 67 | End-to-end analysis: objectives, ambiguity, missing info, question dedup, classification, pricing exclusions. |
+| `extraction.test.ts` | 41 | Budget, timeline forms, technology segmentation, negation/exclusions, mixed clauses, deferred futures, undecided technologies, Unicode offsets. |
+| `intelligence.test.ts` | 23 | The 15-module upgrade: stated-role needs, responsibilities, stakeholders, approval vs operational conditions, commercial rules (COD/hosting-in-budget), duplicate suppression. |
+| `brief.test.ts` | 20 | Brief creation, section structure, merging with user edits, export projections (Markdown/JSON/checklist/questionnaire). |
+| `unseen.test.ts` | 14 | **Unseen evaluation** (13 separate requests: ecommerce, attendance, mobile, freelance design, SaaS, dashboards, automation, mixed-language, negation, future, commercial, stakeholders, conditional) — reported separately from the dev dataset. |
+| `ambiguity.test.ts` | 13 | Vague-phrase detection, context gating, consequence/question pairing. |
+| `persistence.test.ts` | 13 | localStorage CRUD, autosave, corrupt-backup recovery, import validation. |
+| `readiness.test.ts` | 13 | Every scoring rule, penalties, empty-input behaviour; score labelled information-completeness only. |
+| `classification.test.ts` | 11 | Project-type inference and override behaviour. |
+| `evidence.test.ts` | 11 | Word-alignment spans, substring + semantic support checks. |
+| `questions.test.ts` | 10 | One-question-per-topic suppression, missing-vs-undecided kinds, priority ordering, answer suppression. |
+| `multilingual.test.ts` | 12 | Detection (hi/ta/bn/ar/es/en/mixed), honest non-English behaviour, Hindi questions/brief, English byte-stability. |
+| `dataset.test.ts` | 4 | **Dev-dataset metrics**: precision / recall / F1 / evidence exactness computed at runtime; thresholds ≥ 0.8 (currently 1.000). |
 
-- **`dataset.ts`** — 20 hand-written client requests with **87 human-reviewable
-  expected requirements**; it is the source of the metrics shown in the README and
-  `docs/test-report.md`. Never edited to chase a score — expectations were written
-  from the review brief first.
+Data files: `dataset.ts` (dev set, 20 requests) and `unseen-dataset.ts`
+(separate post-freeze set, 13 requests). Dev and unseen metrics are asserted in
+different files and printed as separate `[DEV]` / `[UNSEEN]` lines — see
+[`../docs/test-report.md`](../docs/test-report.md).
 
-Tests import application code from `../src/…`; the end-to-end browser test lives
-separately in [`../e2e/`](../e2e/README.md).

@@ -1,4 +1,35 @@
 import { useState } from 'react';
+import { GripVertical, Eye, FileText } from 'lucide-react';
+
+/** Minimal Markdown renderer for section previews (headings, lists, bold, quotes). */
+function renderMarkdown(text: string): string {
+  const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = esc.split('\n');
+  let html = '';
+  let inList = false;
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    const inline = (value: string) => value
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/“([^”]+)”/g, '<em>“$1”</em>');
+    if (/^#{1,3}\s+/.test(line)) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<h4 style="margin:.6rem 0 .3rem;font-weight:700">${inline(line.replace(/^#{1,3}\s+/, ''))}</h4>`;
+    } else if (/^[-*]\s+/.test(line)) {
+      if (!inList) { html += '<ul style="margin:.2rem 0 .4rem 1.1rem;list-style:disc">'; inList = true; }
+      html += `<li style="margin:.15rem 0">${inline(line.replace(/^[-*]\s+/, ''))}</li>`;
+    } else if (/^\d+\.\s+/.test(line)) {
+      if (!inList) { html += '<ol style="margin:.2rem 0 .4rem 1.1rem">'; inList = true; }
+      html += `<li style="margin:.15rem 0">${inline(line)}</li>`;
+    } else {
+      if (inList) { html += '</ul>'; inList = false; }
+      if (line.trim()) html += `<p style="margin:.3rem 0">${inline(line)}</p>`;
+    }
+  }
+  if (inList) html += '</ul>';
+  return html || '<p style="color:var(--fg-faint)">(empty)</p>';
+}
 import { ArrowDown, ArrowUp, Copy, Download, Plus, Printer, Trash2 } from 'lucide-react';
 import type { Brief, BriefSection, ClarificationQuestion, ChecklistItem, Project } from '../types';
 import { checklistText, copyText, downloadProjectJson, downloadText, projectMarkdown, projectText, questionnaireText, safeFilename } from '../export';
@@ -9,6 +40,8 @@ export default function BriefEditorPage({
 }: { project: Project; onPatch: (patch: Partial<Project>) => void; onNotice: (message: string) => void }) {
   const brief = project.brief;
   const [busy, setBusy] = useState(false);
+  const [previewing, setPreviewing] = useState<Record<string, boolean>>({});
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   if (!brief) return <div className="surface rounded-2xl border border-line bg-white p-8 dark:border-slate-700 dark:bg-[#172230]"><h1 className="text-2xl font-bold">Brief editor</h1><p className="mt-2 text-muted dark:text-slate-300">Analyze a client request first to generate an editable brief.</p></div>;
 
   const updateBrief = (next: Brief) => onPatch({ brief: { ...next, userEdited: true } });
@@ -46,7 +79,7 @@ export default function BriefEditorPage({
   };
 
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-muted dark:text-slate-400">M09–M14 · Edits save locally</p><h1 className="text-3xl font-bold">Brief editor</h1></div>
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-muted dark:text-slate-400">Edits save locally{brief.userEdited ? '' : ' · generated from analysis'}</p><div className="flex items-center gap-2"><h1 className="text-3xl font-bold">Brief editor</h1>{brief.userEdited && <span className="badge badge-brand">user-authored edits</span>}</div></div>
       <div className="no-print flex flex-wrap gap-2">
         <button disabled={busy} onClick={() => void exportFile('copy')} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold dark:border-slate-600 dark:bg-[#172230]"><Copy size={15}/> Copy brief</button>
         <button disabled={busy} onClick={() => void exportFile('markdown')} className="inline-flex items-center gap-2 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white"><Download size={15}/> Export</button>
@@ -61,13 +94,37 @@ export default function BriefEditorPage({
       <textarea id="brief-overview" rows={3} value={brief.overview} onChange={e => updateBrief({ ...brief, overview: e.target.value })} className="mt-2 w-full rounded-lg border border-line p-3 text-sm leading-6 dark:border-slate-600"/>
     </section>
 
+    <nav aria-label="Section navigation" className="no-print flex flex-wrap gap-1.5 rounded-xl border border-line p-2 dark:border-slate-700">
+      <span className="px-1.5 py-1 text-[10px] font-bold uppercase" style={{color:'var(--fg-faint)'}}>Jump to</span>
+      {brief.sections.map(section => (
+        <a key={section.id} href={`#section-${section.id}`} className="chip">{section.title}</a>
+      ))}
+    </nav>
+
     <section className="surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230]">
       <div className="flex items-center justify-between"><div><h2 className="text-xl font-semibold">Structured brief sections</h2><p className="text-xs text-muted dark:text-slate-400">Edit, reorder, add, or remove sections. Unspecified content remains explicit.</p></div><button onClick={addSection} className="no-print inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold dark:border-slate-600"><Plus size={14}/> Add section</button></div>
-      <div className="mt-4 space-y-4">{brief.sections.map((section, index) => <article key={section.id} className="rounded-xl border border-line p-4 dark:border-slate-700">
-        <div className="flex flex-wrap items-center gap-2"><input aria-label="Section title" value={section.title} onChange={e => updateSection(section.id, { title: e.target.value })} className="min-w-0 flex-1 rounded-md border border-line px-2 py-1.5 font-semibold dark:border-slate-600"/>
-          <div className="no-print flex gap-1"><button aria-label={`Move ${section.title} up`} onClick={() => moveSection(index, -1)} disabled={index === 0} className="rounded border border-line p-1.5 disabled:opacity-40 dark:border-slate-600"><ArrowUp size={14}/></button><button aria-label={`Move ${section.title} down`} onClick={() => moveSection(index, 1)} disabled={index === brief.sections.length - 1} className="rounded border border-line p-1.5 disabled:opacity-40 dark:border-slate-600"><ArrowDown size={14}/></button><button aria-label={`Copy ${section.title}`} onClick={() => void copy(section.content)} className="rounded border border-line p-1.5 dark:border-slate-600"><Copy size={14}/></button><button aria-label={`Remove ${section.title}`} onClick={() => removeSection(section.id)} className="rounded border border-line p-1.5 text-red-700 dark:border-slate-600 dark:text-red-300"><Trash2 size={14}/></button></div>
+      <div className="mt-4 space-y-4">{brief.sections.map((section, index) => <article key={section.id} id={`section-${section.id}`}
+        draggable
+        onDragStart={() => setDragIndex(index)}
+        onDragOver={e => { e.preventDefault(); if (dragIndex !== null && dragIndex !== index) {
+          const sections = [...brief.sections];
+          const [moved] = sections.splice(dragIndex, 1);
+          sections.splice(index, 0, moved);
+          setDragIndex(index);
+          updateBrief({ ...brief, sections });
+        } }}
+        onDragEnd={() => setDragIndex(null)}
+        className={`rounded-xl border p-4 transition-shadow ${dragIndex === index ? 'ring-2' : ''} dark:border-slate-700`}
+        style={dragIndex === index ? { borderColor: 'var(--brand)', boxShadow: 'var(--shadow-card)' } : { borderColor: 'var(--line)' }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span aria-hidden="true" className="no-print cursor-grab" title="Drag to reorder"><GripVertical size={15} style={{color:'var(--fg-faint)'}}/></span>
+          <input aria-label="Section title" value={section.title} onChange={e => updateSection(section.id, { title: e.target.value })} className="min-w-0 flex-1 rounded-md border border-line px-2 py-1.5 font-semibold dark:border-slate-600"/>
+          <div className="no-print flex gap-1"><button aria-label={`Move ${section.title} up`} onClick={() => moveSection(index, -1)} disabled={index === 0} className="rounded border border-line p-1.5 disabled:opacity-40 dark:border-slate-600"><ArrowUp size={14}/></button><button aria-label={`Move ${section.title} down`} onClick={() => moveSection(index, 1)} disabled={index === brief.sections.length - 1} className="rounded border border-line p-1.5 disabled:opacity-40 dark:border-slate-600"><ArrowDown size={14}/></button><button aria-label={`${previewing[section.id] ? 'Edit' : 'Preview'} ${section.title}`} onClick={() => setPreviewing(p => ({ ...p, [section.id]: !p[section.id] }))} className="rounded border border-line p-1.5 dark:border-slate-600">{previewing[section.id] ? <FileText size={14}/> : <Eye size={14}/>}</button><button aria-label={`Copy ${section.title}`} onClick={() => void copy(section.content)} className="rounded border border-line p-1.5 dark:border-slate-600"><Copy size={14}/></button><button aria-label={`Remove ${section.title}`} onClick={() => removeSection(section.id)} className="rounded border border-line p-1.5 text-red-700 dark:border-slate-600 dark:text-red-300"><Trash2 size={14}/></button></div>
         </div>
-        <textarea aria-label={`${section.title} content`} rows={Math.min(10, Math.max(3, section.content.split('\n').length + 1))} value={section.content} onChange={e => updateSection(section.id, { content: e.target.value })} className="mt-2 w-full resize-y rounded-lg border border-line p-3 text-sm leading-6 dark:border-slate-600"/>
+        {previewing[section.id]
+          ? <div className="mt-2 rounded-lg border border-line p-3 text-sm leading-6 dark:border-slate-600" style={{background:'var(--bg-sunken)'}} dangerouslySetInnerHTML={{ __html: renderMarkdown(section.content) }} />
+          : <textarea aria-label={`${section.title} content`} rows={Math.min(10, Math.max(3, section.content.split('\n').length + 1))} value={section.content} onChange={e => updateSection(section.id, { content: e.target.value })} className="mt-2 w-full resize-y rounded-lg border border-line p-3 text-sm leading-6 dark:border-slate-600"/>}
+        <p className="mt-1.5 text-[10px]" style={{color:'var(--fg-faint)'}}>Client-confirmed content carries source quotations (“…”); anything you type here is user-authored until confirmed with the client.</p>
       </article>)}</div>
     </section>
 
@@ -97,10 +154,19 @@ export default function BriefEditorPage({
         <div className="mt-3 space-y-3">{project.analysis?.risks.map(r => <div key={r.id} className="rounded-xl bg-slate-50 p-3 dark:bg-[#111b28]"><div className="flex justify-between gap-2"><strong className="text-sm">{r.title}</strong><span className="text-xs uppercase">{r.severity}</span></div><p className="mt-1 text-xs">{r.explanation}</p><p className="mt-2 text-xs font-medium">Mitigation: {r.mitigation}</p></div>)}</div>
       </div>
     </section>
-    <div className="no-print flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-4 dark:border-slate-700 dark:bg-[#172230]">
-      <button onClick={() => void exportFile('text')} className="rounded-lg border border-line px-3 py-2 text-xs dark:border-slate-600">Download TXT</button>
-      <button onClick={() => void exportFile('json')} className="rounded-lg border border-line px-3 py-2 text-xs dark:border-slate-600">Download JSON</button>
-      <button onClick={() => void exportFile('checklist')} className="rounded-lg border border-line px-3 py-2 text-xs dark:border-slate-600">Export checklist</button>
-    </div>
+    {/* ── Final step: take the report with you ─────────────────── */}
+    <section className="no-print rounded-2xl border p-5 text-center" style={{borderColor:'var(--brand)', background:'var(--brand-soft)'}}>
+      <h2 style={{color:'var(--fg)'}}>Download your report</h2>
+      <p className="mt-1 text-sm" style={{color:'var(--fg-muted)'}}>Your brief is ready — export it in the format you need, or print to PDF.</p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <button disabled={busy} onClick={() => void exportFile('markdown')} className="btn btn-primary"><Download size={15}/> Download brief (.md)</button>
+        <button disabled={busy} onClick={() => void exportFile('json')} className="btn btn-ghost">Download JSON</button>
+        <button disabled={busy} onClick={() => void exportFile('text')} className="btn btn-ghost">Download TXT</button>
+        <button disabled={busy} onClick={() => void exportFile('checklist')} className="btn btn-ghost">Checklist</button>
+        <button disabled={busy} onClick={() => void exportFile('questions')} className="btn btn-ghost">Questionnaire</button>
+        <button onClick={() => void exportFile('print')} className="btn btn-quiet">Print / save as PDF</button>
+      </div>
+    </section>
   </div>;
 }
+

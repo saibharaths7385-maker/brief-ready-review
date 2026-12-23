@@ -4,3 +4,4 @@ export function makeId(prefix = 'id'): string {
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
   return prefix + '-' + random;
 }
+

@@ -165,3 +165,4 @@ describe('exports and local persistence', () => {
     expect(isEvidenceValid('Client said build a site', { quote: 'invented', start: 12, end: 20, sourceRef: 'x' })).toBe(false);
   });
 });
+

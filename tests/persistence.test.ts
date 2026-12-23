@@ -106,3 +106,4 @@ describe('data persistence round-trip', () => {
     expect(loadProjects()).toHaveLength(20);
   });
 });
+

@@ -13,14 +13,16 @@ questionnaire, and a deliverables checklist — all computed offline in the brow
 
 | Check | Result |
 |---|---|
-| Unit/integration tests (Vitest) | **203 / 203 passed** (10 files) |
-| Dataset quality (20 requests, 87 expected requirements) | **Precision 1.000 · Recall 1.000 · F1 1.000 · Evidence correctness 1.000** |
+| Unit/integration tests (Vitest) | **252 / 252 passed** (13 files) |
+| Dev dataset (20 requests, 87 expected requirements) | **Precision 1.000 · Recall 1.000 · F1 1.000 · Evidence 1.000** |
+| Unseen dataset (13 post-freeze requests, separate) | **13 / 13 cases · expectation recall 1.000** (threshold ≥ 0.85) |
+| Multilingual suite (detection, Hindi, fallbacks) | **12 / 12 passed** |
 | Type check (`tsc --noEmit`, strict) | **0 errors** |
-| Production build (`vite build`) | **Passed** — 449 KB dist, ~132 KB gzip |
-| Browser workflow (Playwright + Chromium) | **Passed** — input → analysis → highlight → brief → export download → theme |
+| Production build (`vite build`) | **Passed** — main bundle 415 KB (129 KB gzip), pages lazy-loaded |
+| Browser tests (Playwright + Chromium) | **4 / 4 passed** — workflow, command palette, Hindi interface switch, mobile layout |
 
 Full output: [`docs/test-report.md`](docs/test-report.md). Metrics are measured on every
-run by `tests/dataset.test.ts`, never hardcoded.
+run by `tests/dataset.test.ts` and `tests/unseen.test.ts`, never hardcoded.
 
 ## Features
 
@@ -46,17 +48,36 @@ run by `tests/dataset.test.ts`, never hardcoded.
 - **Editable brief & checklist** — confirmed/unclear sections, reorderable content,
   optional items excluded from the mandatory checklist, user edits preserved across
   re-analysis (`brief.userEdited`, edited-question and requirement merges).
+- **Professional shell** — collapsible sidebar with project switcher, breadcrumbs,
+  global search, **Ctrl/Cmd+K command palette**, theme and language menus, context
+  actions, mobile drawer + bottom nav.
+- **Overview dashboard** — recent projects, completeness, confirmed vs unresolved
+  counts, critical questions, risks, activity and quick actions, all computed from
+  saved data (never fabricated) with SVG charts.
+- **Resizable, filterable studio** — drag the column dividers; filter requirements by
+  status, category, stakeholder grouping and free-text search; the inspector shows
+  exact evidence, interpretation, rule-based assurance, the matching clarification
+  question and the consequence of leaving it unresolved.
+- **Brief editor upgrades** — section jump-navigation, drag-and-drop reordering,
+  Markdown preview, user-authored edits clearly flagged, and a **“Download your
+  report”** card at the end of the brief.
+- **Six themes + typography controls** — light, dark, midnight, warm neutral, high
+  contrast, system; user-chosen font size and style; print stylesheet included.
+- **Honest multilingual core** — separate interface and brief language selectors,
+  automatic language detection for 13 languages, Hindi interface/brief/question
+  translation with visible English fallback, original quotations never translated,
+  and a per-language capability matrix in Settings. Extraction remains English-only
+  and the UI says so (`docs/i18n-capability.md`).
 - **Workspace** — local search, sort, rename, duplicate, delete, JSON import/export,
   TXT/Markdown/checklist/questionnaire downloads, browser print-to-PDF.
 - **Twelve realistic examples** analyzed by the same engine — no hardcoded results.
-- **Light/dark themes, responsive layout, accessible keyboard navigation.**
 
 ## Quick start
 
 ```bash
 npm install
 npm run dev      # open the printed local URL
-npm run test     # 203 unit/integration tests
+npm run test     # 252 unit/integration tests (dev + unseen + multilingual)
 npm run build    # type check + production bundle in dist/
 ```
 
@@ -81,19 +102,25 @@ BriefReady/
 ├── .github/workflows/deploy.yml  # CI: typecheck → tests → build → deploy to Pages
 │
 ├── src/                          # application source — see src/README.md
-│   ├── main.tsx · App.tsx        #   entry point & app shell (routing, theme)
+│   ├── main.tsx · App.tsx        #   entry point & app shell (routing, lazy pages)
 │   ├── engine/                   #   deterministic requirements engine (no LLM)
 │   │   ├── analyze.ts            #     orchestrator: message → full analysis
-│   │   └── extraction/ … risks/  #     9 focused modules — see src/engine/README.md
-│   ├── pages/                    #   five route pages incl. the three-panel studio
-│   ├── components/ · services/   #   shared UI · brief logic
-│   ├── storage/ · export/        #   localStorage persistence · MD/JSON export
+│   │   └── extraction/ … risks/  #     10 focused modules — see src/engine/README.md
+│   ├── i18n/                     #   modular catalogs (en, hi) + language detection
+│   ├── pages/                    #   8 route pages: overview, studio, brief,
+│   │                             #   deliverables, questions, risks, projects, settings
+│   ├── components/
+│   │   ├── shell/                #   sidebar, topbar, command palette, layout
+│   │   └── charts/               #   pure-SVG donut/bar/stat visuals
+│   ├── services/ · storage/ · export/ · settings.ts
 │   ├── templates/ · types/ · utils/
 │
-├── tests/                        # 203 Vitest tests + the 20-case dataset
-├── e2e/                          # Playwright full-browser workflow test
+├── tests/                        # 252 Vitest tests (13 files): dev dataset (20 cases,
+│   │                             #   P/R/F1 1.000) + UNSEEN dataset (13 cases) +
+│   │                             #   multilingual suite — metrics reported separately
+├── e2e/                          # 4 Playwright specs: workflow, i18n, palette, mobile
 ├── scripts/                      # source-zip packaging helper
-└── docs/                         # architecture, scoring rules, test report, …
+└── docs/                         # architecture, test report, i18n capability matrix, …
 ```
 
 Every folder has its own `README.md` explaining what is inside — start with
@@ -107,8 +134,14 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-One end-to-end workflow: home → sample → analysis → evidence highlight → brief edit →
-**export download** → settings → dark theme. Verified passing in this environment.
+Four specs, all passing in this environment:
+
+1. `smoke` — overview → sample → analysis → evidence highlight → brief edit →
+   **export download** → settings → dark theme;
+2. `i18n` — Ctrl/Cmd+K palette navigation and a live Hindi interface switch with
+   honest capability badges;
+3. `mobile` — 390×844 layout: bottom nav, drawer, tabbed studio;
+4. (smoke covers desktop; `i18n` and `mobile` cover the new shell behaviour).
 
 ## Documentation
 
@@ -119,6 +152,7 @@ One end-to-end workflow: home → sample → analysis → evidence highlight →
 | [`docs/traceability.md`](docs/traceability.md) | Feature traceability matrix (M01–M16) |
 | [`docs/limitations.md`](docs/limitations.md) | Known limitations, honest boundaries |
 | [`docs/test-report.md`](docs/test-report.md) | Actual executed test output |
+| [`docs/i18n-capability.md`](docs/i18n-capability.md) | Per-language capability matrix (honest) |
 | [`docs/deployment.md`](docs/deployment.md) | Netlify, Vercel, GitHub Pages |
 | [`docs/demo-script.md`](docs/demo-script.md) | Two-minute demonstration script |
 | [`docs/submission-description.md`](docs/submission-description.md) | Competition submission text |
@@ -137,3 +171,4 @@ use **Settings → Export all projects** for backups. Do not treat it as a secur
 3. Interactive Clarification Engine  
 
 Architecture and sequencing: [`docs/round3.md`](docs/round3.md).
+

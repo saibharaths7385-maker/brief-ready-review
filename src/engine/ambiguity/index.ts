@@ -49,3 +49,4 @@ export function findAmbiguities(text: string): Ambiguity[] {
   }
   return results.sort((a, b) => a.start - b.start);
 }
+

@@ -11,3 +11,4 @@ Version each analyzed original message as an immutable `RequirementSnapshot`. Co
 ## 3. Interactive Clarification Engine
 
 Represent client answers as `AnswerRecord` objects linked to a question ID and source quote. Run each answer through validation and requirement extraction, then propose traceable brief updates. Require user approval for every update and preserve prior versions. Do not treat unverified or ambiguous answers as confirmed. This feature is intentionally excluded from Round 2.
+

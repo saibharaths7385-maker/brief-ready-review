@@ -1,14 +1,15 @@
 # Two-minute demonstration script
 
 1. **0:00–0:15 — Problem:** “Client requests often omit scope, budget, timing, and acceptance criteria. Guessing creates rework.”
-2. **0:15–0:35 — Input:** Open BriefReady, load the detailed dental-clinic example from the sample selector, and show the original message preserved in panel 1.
-3. **0:35–0:55 — Evidence:** Analyze it. Select a confirmed requirement in panel 2 and point to panel 1's highlighted quotation plus panel 3's evidence detail — offsets, category, semantic-support verdict, explanation.
-4. **0:55–1:15 — Uncertainty:** Show the completeness ring and category chips, the vague-language list (“modern”), missing fields with `Mentioned · unclear` vs `Missing` badges, and the readiness deductions drawer. State clearly: the score is information completeness, not success probability (rules in `docs/scoring-rules.md`).
-5. **1:15–1:35 — Brief:** Open the Brief editor, change a section (it is flagged `userEdited` and survives re-analysis), reorder it, check off a task, and show that optional features are absent from the mandatory checklist while explicit deliverables are labelled `confirmed-deliverable`.
-6. **1:35–1:50 — Export and privacy:** Download the Markdown export (file saves), mention TXT/JSON/questionnaire/checklist/print options, and note that projects remain in browser LocalStorage — no server, no paid API, no account.
-7. **1:50–2:00 — Round 3:** Mention the three reserved improvements — Requirement Conflict Intelligence, Scope Change Tracker, Interactive Clarification Engine — which are specified in `docs/round3.md` and deliberately not part of this round.
+2. **0:15–0:35 — Shell:** Open BriefReady on the new Overview dashboard — real metrics computed from saved projects, quick actions, recent activity (no fabricated numbers). Press **Ctrl/Cmd+K** to open the command palette and jump to a page.
+3. **0:35–0:55 — Input & evidence:** Load a sample in the Analysis studio, analyze, and select a confirmed requirement. Point to the highlighted quotation in panel 1 and the inspector in panel 3: exact evidence, interpretation, rule-based assurance, the relevant clarification question, and the consequence if it stays unresolved. Drag the column dividers to resize; on a phone the studio becomes three tabs.
+4. **0:55–1:15 — Intelligence:** Show the readiness ring (stated as information completeness, never success probability), category/status/stakeholder filters, search, and the critical clarification questions with missing-vs-undecided kinds.
+5. **1:15–1:35 — Brief:** Open the Project brief — section jump-nav, drag-and-drop section reordering, Markdown preview, and the “Download your report” card at the end. Edits flag themselves as user-authored and survive re-analysis.
+6. **1:35–1:50 — Multilingual honesty:** Switch the interface language to हिन्दी — the shell translates live, the language menu shows the `UI` capability badge, and Settings displays the per-language capability matrix. State plainly: detection covers 12 more languages; extraction is English-only today.
+7. **1:50–2:00 — Export & privacy:** Download the Markdown export (TXT/JSON/questionnaire/checklist/print also available). Everything stays in browser LocalStorage — no server, no account, no paid API. Close with the three reserved Round 3 improvements specified in `docs/round3.md`.
 
 ## Fallback lines
 
-- If asked about accuracy: “On our 20-request evaluation dataset with 87 hand-written expected requirements, the engine measured precision 1.000, recall 1.000, F1 1.000 — re-measured on every test run, see `docs/test-report.md`.”
-- If asked about limits: “The engine is deterministic and English-oriented; every limitation is listed in `docs/limitations.md`.”
+- If asked about accuracy: “The 20-request development dataset measures precision 1.000, recall 1.000, F1 1.000; a separate 13-request unseen set written afterwards measures expectation recall 1.000 — both re-run on every `npm run test`, see `docs/test-report.md`.”
+- If asked about limits: “Extraction is English-only; Hindi covers the interface and fixed templates; the full matrix is `docs/i18n-capability.md` and every other boundary is in `docs/limitations.md`.”
+

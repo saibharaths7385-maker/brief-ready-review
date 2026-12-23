@@ -1,5 +1,6 @@
-import type { Ambiguity, ClarificationQuestion, MissingItem, Requirement } from '../../types';
+import type { Ambiguity, ClarificationQuestion, MissingItem, Requirement, Responsibility } from '../../types';
 import { makeId } from '../../utils/id';
+import { translateOr } from '../../i18n';
 
 /** Topics used to detect semantic redundancy between questions. */
 type Topic = 'scope' | 'timeline' | 'budget' | 'acceptance' | 'audience' | 'features' | 'design' | 'content' | 'platform' | 'security' | 'process' | 'other';
@@ -41,6 +42,10 @@ const PRIORITY_RANK: Record<ClarificationQuestion['priority'], number> = {
   critical: 0, important: 1, optional: 2
 };
 
+const KIND_RANK: Record<NonNullable<ClarificationQuestion['kind']>, number> = {
+  missing: 0, vague: 1, undecided: 2
+};
+
 const TOPIC_CATEGORY: Partial<Record<Topic, Requirement['category'][]>> = {
   budget: ['budget'], timeline: ['timeline'], acceptance: ['acceptance'],
   audience: ['audience'], design: ['design'], content: ['content'],
@@ -49,7 +54,7 @@ const TOPIC_CATEGORY: Partial<Record<Topic, Requirement['category'][]>> = {
 };
 
 function normalize(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 /**
@@ -62,11 +67,16 @@ function normalize(text: string): string {
 export function generateQuestions(
   missing: MissingItem[],
   ambiguities: Ambiguity[],
-  requirements: Requirement[] = []
+  requirements: Requirement[] = [],
+  responsibilities: Responsibility[] = [],
+  locale: string = 'en'
 ): ClarificationQuestion[] {
   const questions: ClarificationQuestion[] = [];
   const seenKeys = new Set<string>();
   const coveredTopics = new Set<Topic>();
+  /* Module 1.12: only a *missing-detail* question suppresses a vague question
+     of the same topic; two distinct vague details each get their own question. */
+  const coveredByMissing = new Set<Topic>();
 
   const confirmedCategories = new Set(
     requirements
@@ -74,18 +84,25 @@ export function generateQuestions(
       .map(r => r.category)
   );
 
-  const add = (text: string, priority: ClarificationQuestion['priority'], kind: 'missing' | 'vague', sourceId?: string) => {
+  const add = (text: string, priority: ClarificationQuestion['priority'], kind: NonNullable<ClarificationQuestion['kind']>, sourceId?: string, bypassAnswered = false, topicOverride?: Topic) => {
     const key = normalize(text);
     if (!key || seenKeys.has(key)) return;
-    const topic = topicOfQuestion(text);
-    /* One question per topic: a vague-detail question is redundant when a
-       missing-detail question already covers the same topic. */
-    if (coveredTopics.has(topic)) return;
-    /* Never re-ask what the client already answered. */
-    const answered = (TOPIC_CATEGORY[topic] ?? []).some(category => confirmedCategories.has(category));
-    if (answered) return;
+    /* Topic is routed from the English source text so translated question text
+       cannot collapse every item into 'other' and suppress the rest. */
+    const topic = topicOverride ?? topicOfQuestion(text);
+    if (kind === 'undecided') {
+      /* Tied to a specific unresolved record — never suppressed by topic. */
+    } else if (kind === 'vague' ? coveredByMissing.has(topic) : coveredTopics.has(topic)) return;
+    /* Never re-ask what the client already answered. Responsibility questions
+       are tied to a specific unresolved record, so the topic gate does not
+       apply to them (images answered ≠ descriptions answered). */
+    if (!bypassAnswered) {
+      const answered = (TOPIC_CATEGORY[topic] ?? []).some(category => confirmedCategories.has(category));
+      if (answered) return;
+    }
     seenKeys.add(key);
-    coveredTopics.add(topic);
+    if (kind !== 'undecided') coveredTopics.add(topic);
+    if (kind === 'missing') coveredByMissing.add(topic);
     questions.push({ id: makeId('q'), text, priority, sourceId, kind });
   };
 
@@ -101,17 +118,35 @@ export function generateQuestions(
         : item.importance === 'critical' ? 'critical'
         : item.importance === 'important' ? 'important'
         : 'optional';
-    add(item.question, priority, 'missing', item.id);
+    const questionText = locale === 'en' ? item.question : translateOr(locale, `missing.${item.key}`, item.question);
+    add(questionText, priority, 'missing', item.id, false, topic);
   }
 
-  /* Vague details: only when not already covered or answered. */
+  /* Vague details: suppressed only when a missing-detail question of the same
+     topic already covers them, or the client confirmed the topic. */
   for (const item of ambiguities) {
-    add(item.question, 'important', 'vague', item.id);
+    const topic = topicOfQuestion(item.question);
+    const questionText = locale === 'en'
+      ? item.question
+      : translateOr(locale, 'ambiguous.template', item.question, { phrase: item.phrase });
+    add(questionText, 'important', 'vague', item.id, false, topic);
+  }
+
+  /* Module 5: unresolved responsibilities always get their own question. */
+  for (const item of responsibilities) {
+    if (item.status !== 'unresolved' || !item.question) continue;
+    const topic = topicOfQuestion(item.question);
+    const priority: ClarificationQuestion['priority'] = IMPACT_RANK[topic] === 0 ? 'critical' : 'important';
+    const questionText = locale === 'en'
+      ? item.question
+      : translateOr(locale, 'responsibility.template', item.question, { task: item.task });
+    add(questionText, priority, 'undecided', item.id, true, topic);
   }
 
   questions.sort((a, b) =>
     PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
-    (a.kind === b.kind ? 0 : a.kind === 'missing' ? -1 : 1)
+    KIND_RANK[a.kind ?? 'missing'] - KIND_RANK[b.kind ?? 'missing']
   );
   return questions;
 }
+

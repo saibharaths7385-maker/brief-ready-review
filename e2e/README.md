@@ -14,3 +14,4 @@ npm run test:e2e
 - Requires `npm run build` first (CI does test → build → e2e in that order).
 - Unit/integration coverage lives in [`../tests/`](../tests/README.md); this file only
   proves the assembled application works in a real browser.
+

@@ -41,3 +41,4 @@ export function parseProjectImport(text: string): Project[] {
   if (!result.success) throw new Error('The file does not match the BriefReady project format.');
   return result.data as Project[];
 }
+

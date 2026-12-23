@@ -61,7 +61,24 @@ marketing language; review every analysis against the original client message.
 3. **Print-to-PDF depends on the browser's print dialog** and its page-breaking rules.
 4. **Clipboard paste** falls back to a manual Ctrl+V hint when permission is denied.
 
+## Language support (honest boundaries)
+
+1. **Requirement extraction is English-only.** Non-English requests are detected
+   (script/stopwords) and reported in the studio, and the brief raises a critical
+   “translate first or enter requirements manually” question — but no requirement
+   is silently fabricated from a language the rules do not parse.
+2. **Hindi is interface-translated this round** (shell, brief section titles,
+   fixed clarification-question templates). Other listed languages get detection
+   only; `es/fr/de` share Latin patterns partially and are labelled “Rules”.
+   See `docs/i18n-capability.md` for the full matrix.
+3. **No machine-translation service is bundled.** Original quotations are never
+   translated; any future translation provider must stay optional and offline-
+   capable. Nothing in the UI claims otherwise.
+4. **Detection is heuristic.** Devanagari is reported as Hindi (script alone
+   cannot separate Hindi/Marathi); mixed scripts are flagged as mixed.
+
 ## Deliberately out of scope (Round 3)
 
 Requirement conflict intelligence, scope-change tracking, and answer-driven brief
 regeneration are documented in `docs/round3.md` and intentionally not implemented.
+

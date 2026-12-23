@@ -85,3 +85,4 @@ export function isEvidenceSemanticSupport(original: string, requirement: Semanti
 
   return true;
 }
+

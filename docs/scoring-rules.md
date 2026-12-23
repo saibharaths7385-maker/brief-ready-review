@@ -58,3 +58,4 @@ score = clamp(0, 100, criteria_total − critical_penalty − unclear_penalty)
 - Not comparable across projects with different tracked-topic sets beyond the documented rules.
 - Not a substitute for reading the original message: review `deductions` and the
   clarification questionnaire before sharing a brief.
+

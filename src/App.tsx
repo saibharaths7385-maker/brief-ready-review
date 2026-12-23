@@ -1,16 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import type { Analysis, PageName, Project, ProjectType } from './types';
 import { makeId } from './utils/id';
 import { loadProjects, saveProjects } from './storage/projectStore';
 import { analyzeRequest } from './engine/analyze';
 import { createBrief, createChecklist } from './services/brief';
-import Layout from './components/Layout';
-import HomePage from './pages/HomePage';
-import WorkspacePage from './pages/WorkspacePage';
-import AnalysisStudioPage from './pages/AnalysisStudioPage';
-import BriefEditorPage from './pages/BriefEditorPage';
-import SettingsPage from './pages/SettingsPage';
+import Layout from './components/shell/Layout';
+/* Pages are lazy-loaded (M14): the shell paints instantly, page code streams in. */
+const OverviewPage = lazy(() => import('./pages/OverviewPage'));
+const WorkspacePage = lazy(() => import('./pages/WorkspacePage'));
+const AnalysisStudioPage = lazy(() => import('./pages/AnalysisStudioPage'));
+const BriefEditorPage = lazy(() => import('./pages/BriefEditorPage'));
+const DeliverablesPage = lazy(() => import('./pages/DeliverablesPage'));
+const QuestionsPage = lazy(() => import('./pages/QuestionsPage'));
+const RisksPage = lazy(() => import('./pages/RisksPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+import { I18nProvider } from './i18n';
+import { loadSettings, saveSettings, applySettings, watchSystemTheme, type AppSettings } from './settings';
 
 function newProject(rawText = ''): Project {
   const now = new Date().toISOString();
@@ -29,7 +35,7 @@ export function mergeTasks(oldTasks: Project['tasks'], generated: Project['tasks
   });
 }
 export function normalizeQuestion(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 /** Preserves user-edited and user-added requirements across re-analysis. */
 export function mergeAnalysis(previous: Project['analysis'], next: NonNullable<Project['analysis']>): NonNullable<Project['analysis']> {
@@ -63,8 +69,8 @@ export function mergeQuestions(previous: Project['questions'], generated: Projec
 export default function App() {
   const [projects, setProjects] = useState<Project[]>(() => loadProjects());
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [page, setPage] = useState<PageName>('home');
-  const [theme, setTheme] = useState<'light'|'dark'>(() => localStorage.getItem('briefready.theme') === 'dark' ? 'dark' : 'light');
+  const [page, setPage] = useState<PageName>('overview');
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [notice, setNotice] = useState('');
   const active = useMemo(() => projects.find(p => p.id === activeId) ?? null, [projects, activeId]);
 
@@ -72,15 +78,23 @@ export default function App() {
     const result = saveProjects(projects);
     if (!result.ok && projects.length) setNotice(result.error ?? 'Could not save local projects.');
   }, [projects]);
+
+  /* Settings: persist + apply to <html>, and keep 'system' theme live. */
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('briefready.theme', theme);
-  }, [theme]);
+    saveSettings(settings);
+    applySettings(settings);
+  }, [settings]);
+  useEffect(() => watchSystemTheme(() => setSettings(current => ({ ...current }))), []);
+
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(''), 4500);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  const patchSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings(current => ({ ...current, ...patch }));
+  }, []);
 
   const patchProject = (id: string, patch: Partial<Project>) => {
     setProjects(previous => previous.map(p => p.id === id ? { ...p, ...patch, updatedAt: new Date().toISOString() } : p));
@@ -99,12 +113,18 @@ export default function App() {
     }
     setPage(target);
   };
+  const switchProject = (id: string) => {
+    setActiveId(id);
+    const target = projects.find(p => p.id === id);
+    setPage(target?.analysis ? 'brief' : 'analysis');
+  };
   const analyze = (project: Project, text: string, override: ProjectType | null) => {
     try {
-      const raw = analyzeRequest(text, override, project.id);
+      const briefLang = settings.briefLocale;
+      const raw = analyzeRequest(text, override, project.id, briefLang);
       const result = mergeAnalysis(project.analysis, raw);
       /* Fix K: a user-edited brief is never overwritten by regeneration. */
-      const brief = project.brief?.userEdited ? project.brief : createBrief(result, project.name || 'Project Brief');
+      const brief = project.brief?.userEdited ? project.brief : createBrief(result, project.name || 'Project Brief', briefLang);
       const tasks = mergeTasks(project.tasks, createChecklist(result));
       const questions = mergeQuestions(project.questions, result.questions, project.removedQuestions ?? []);
       patchProject(project.id, {
@@ -142,20 +162,81 @@ export default function App() {
     if (!window.confirm('Delete every BriefReady project from this browser? Export a backup first if needed.')) return;
     setProjects([]);
     setActiveId(null);
-    setPage('home');
+    setPage('overview');
     setNotice('All local project data deleted.');
   };
 
-  return <div className={theme === 'dark' ? 'dark' : ''}>
-    <Layout page={page} onNavigate={navigate} onNewProject={() => createAndOpen()} projectName={active?.name}>
-      {notice && <div role="status" className="no-print mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-slate-600 dark:bg-slate-800 dark:text-blue-100">{notice}</div>}
-      <motion.div key={page + (active?.id ?? '')} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }}>
-        {page === 'home' && <HomePage onStart={createAndOpen}/>}
-        {page === 'workspace' && <WorkspacePage projects={projects} onNew={() => createAndOpen()} onOpen={p => { setActiveId(p.id); setPage(p.analysis ? 'brief' : 'analysis'); }} onRename={rename} onDuplicate={duplicate} onDelete={remove}/>}
-        {page === 'analysis' && active && <AnalysisStudioPage project={active} onRawChange={text => patchProject(active.id, { rawText: text })} onAnalyze={(text, override) => analyze(active, text, override)} onTypeOverride={type => patchProject(active.id, { projectTypeOverride: type })} onUpdateAnalysis={(analysis: Analysis) => patchProject(active.id, { analysis })} onNotice={setNotice}/>}
-        {page === 'brief' && active && <BriefEditorPage project={active} onPatch={patch => patchProject(active.id, patch)} onNotice={setNotice}/>}
-        {page === 'settings' && <SettingsPage theme={theme} onTheme={setTheme} projects={projects} onImport={importProjects} onClear={clearProjects} onNotice={setNotice}/>}
-      </motion.div>
-    </Layout>
-  </div>;
+  const startFromOverview = (raw: string) => createAndOpen(raw);
+
+  return (
+    <I18nProvider
+      locale={settings.locale}
+      briefLocale={settings.briefLocale}
+      onLocale={locale => patchSettings({ locale })}
+      onBriefLocale={briefLocale => patchSettings({ briefLocale })}
+    >
+      <Layout
+        page={page}
+        onNavigate={navigate}
+        onNewProject={() => createAndOpen()}
+        projects={projects}
+        activeId={activeId}
+        onSwitchProject={switchProject}
+        theme={settings.theme}
+        onTheme={theme => patchSettings({ theme })}
+        locale={settings.locale}
+        onLocale={locale => patchSettings({ locale })}
+        collapsed={settings.sidebarCollapsed}
+        onToggleCollapsed={() => patchSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
+      >
+        {notice && (
+          <div role="status"
+            className="no-print mb-4 rounded-lg border px-4 py-3 text-sm fade-in"
+            style={{ background: 'var(--info-soft)', borderColor: 'var(--brand)', color: 'var(--fg)' }}>
+            {notice}
+          </div>
+        )}
+        <motion.div key={page + (active?.id ?? '')} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }}>
+          <Suspense fallback={
+            <div className="flex items-center justify-center gap-3 py-20 text-sm" style={{ color: 'var(--fg-muted)' }} role="status">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+              Loading page…
+            </div>
+          }>
+          {page === 'overview' && <OverviewPage projects={projects} onNavigate={navigate} onStart={startFromOverview} />}
+          {page === 'workspace' && <WorkspacePage projects={projects} onNew={() => createAndOpen()} onOpen={p => { setActiveId(p.id); setPage(p.analysis ? 'brief' : 'analysis'); }} onRename={rename} onDuplicate={duplicate} onDelete={remove} />}
+          {page === 'analysis' && active && (
+            <AnalysisStudioPage project={active}
+              onRawChange={text => patchProject(active.id, { rawText: text })}
+              onAnalyze={(text, override) => analyze(active, text, override)}
+              onTypeOverride={type => patchProject(active.id, { projectTypeOverride: type })}
+              onUpdateAnalysis={(analysis: Analysis) => patchProject(active.id, { analysis })}
+              onNotice={setNotice} />
+          )}
+          {page === 'brief' && active && <BriefEditorPage project={active} onPatch={patch => patchProject(active.id, patch)} onNotice={setNotice} />}
+          {page === 'deliverables' && (
+            <DeliverablesPage project={active} onPatch={patch => active && patchProject(active.id, patch)}
+              onNotice={setNotice} onStart={() => createAndOpen()} />
+          )}
+          {page === 'questions' && (
+            <QuestionsPage project={active} onPatch={patch => active && patchProject(active.id, patch)}
+              onNotice={setNotice} onStart={() => createAndOpen()} />
+          )}
+          {page === 'risks' && <RisksPage project={active} onStart={() => createAndOpen()} />}
+          {page === 'settings' && (
+            <SettingsPage
+              settings={settings}
+              onSettings={patchSettings}
+              projects={projects}
+              onImport={importProjects}
+              onClear={clearProjects}
+              onNotice={setNotice}
+            />
+          )}
+          </Suspense>
+        </motion.div>
+      </Layout>
+    </I18nProvider>
+  );
 }
+
