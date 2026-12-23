@@ -2,23 +2,25 @@
  * Modular i18n — interface localization is separate from the deterministic
  * analysis rules and from any optional machine translation. Each locale has
  * an honest `capability` indicator:
- *   - 'full' : interface + language-specific extraction rules
- *   - 'rules': interface + language detection + partial extraction keywords
- *   - 'ui'   : interface translation + input detection only
+ *   - 'full'      : interface translated + language-specific extraction rules
+ *   - 'extract'   : extraction rules available (interface stays English)
+ *   - 'ui'        : interface translation + input detection only
+ *   - 'detection' : language detection only — no interface, no extraction
  * The engine never claims multilingual extraction it does not have.
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { hi } from './hi';
+import { kn } from './kn';
 
 export type LocaleCode =
   | 'en' | 'hi' | 'kn' | 'te' | 'ta' | 'ml' | 'mr' | 'bn' | 'gu'
   | 'es' | 'fr' | 'de' | 'ar';
 
-export type LocaleCapability = 'full' | 'ui' | 'rules' | 'detection';
+export type LocaleCapability = 'full' | 'extract' | 'ui' | 'detection';
 
 /** Honest one-word badge for a capability value. */
 export function capabilityLabel(capability: LocaleCapability): string {
-  return { full: 'Full', ui: 'UI', rules: 'Rules', detection: 'Detect' }[capability];
+  return { full: 'Full', extract: 'Extract', ui: 'UI', detection: 'Detect' }[capability];
 }
 
 export interface LocaleInfo {
@@ -33,17 +35,17 @@ export interface LocaleInfo {
 
 export const LOCALES: LocaleInfo[] = [
   { code: 'en', label: 'English', native: 'English', dir: 'ltr', capability: 'full' },
-  { code: 'hi', label: 'Hindi', native: 'हिन्दी', dir: 'ltr', capability: 'ui' },
-  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ', dir: 'ltr', capability: 'detection' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी', dir: 'ltr', capability: 'full' },
+  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ', dir: 'ltr', capability: 'extract' },
   { code: 'te', label: 'Telugu', native: 'తెలుగు', dir: 'ltr', capability: 'detection' },
   { code: 'ta', label: 'Tamil', native: 'தமிழ்', dir: 'ltr', capability: 'detection' },
   { code: 'ml', label: 'Malayalam', native: 'മലയാളം', dir: 'ltr', capability: 'detection' },
-  { code: 'mr', label: 'Marathi', native: 'मराठी', dir: 'ltr', capability: 'detection' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी', dir: 'ltr', capability: 'extract' },
   { code: 'bn', label: 'Bengali', native: 'বাংলা', dir: 'ltr', capability: 'detection' },
   { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી', dir: 'ltr', capability: 'detection' },
-  { code: 'es', label: 'Spanish', native: 'Español', dir: 'ltr', capability: 'rules' },
-  { code: 'fr', label: 'French', native: 'Français', dir: 'ltr', capability: 'rules' },
-  { code: 'de', label: 'German', native: 'Deutsch', dir: 'ltr', capability: 'rules' },
+  { code: 'es', label: 'Spanish', native: 'Español', dir: 'ltr', capability: 'detection' },
+  { code: 'fr', label: 'French', native: 'Français', dir: 'ltr', capability: 'detection' },
+  { code: 'de', label: 'German', native: 'Deutsch', dir: 'ltr', capability: 'detection' },
   { code: 'ar', label: 'Arabic', native: 'العربية', dir: 'rtl', capability: 'detection' }
 ];
 
@@ -183,11 +185,12 @@ export const en: Catalog = {
   'brief.label.notProvided': 'Not Provided',
   'brief.label.undecided': 'UNDECIDED',
   /* multilingual honesty */
-  'i18n.extractionUnavailable': 'This request is not in English, so automatic requirement extraction is not available for it yet. Translate it to English first, or record requirements manually in the message box.'
+  'i18n.extractionUnavailable': 'This request is not in a supported extraction language (supported: English, हिन्दी Hindi, ಕನ್ನಡ Kannada). Nothing was extracted — add requirements manually or paste a supported-language translation.',
+  'i18n.nothingExtracted': 'No requirements could be extracted from this text yet — add them manually or add more detail to the request.'
 };
 
 /** Per-locale catalogs are registered here as they are authored. */
-const CATALOGS: Partial<Record<LocaleCode, Catalog>> = { en, hi };
+const CATALOGS: Partial<Record<LocaleCode, Catalog>> = { en, hi, kn };
 
 /** Register a locale catalog (used by hi.ts and future locales). */
 export function registerCatalog(locale: LocaleCode, catalog: Catalog): void {
@@ -250,4 +253,3 @@ export function useI18n(): I18nValue {
 export function useT(): I18nValue['t'] {
   return useI18n().t;
 }
-

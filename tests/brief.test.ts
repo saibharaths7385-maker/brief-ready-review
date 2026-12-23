@@ -172,4 +172,3 @@ describe('exports match the current edited content', () => {
     expect(safeFilename('!!!')).toBe('briefready-project');
   });
 });
-

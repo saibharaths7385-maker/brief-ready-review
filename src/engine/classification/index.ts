@@ -50,4 +50,3 @@ export function requirementDisposition(r: Requirement): RequirementDisposition {
   if (r.status === 'unclear') return 'undecided';
   return 'mandatory';
 }
-

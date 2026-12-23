@@ -84,4 +84,3 @@ export function watchSystemTheme(onChange: () => void): () => void {
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 }
-

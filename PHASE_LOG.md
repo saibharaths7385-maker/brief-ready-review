@@ -76,3 +76,37 @@ documented for the owner (no credentials in the review environment).
 - **M15 deliverables:** updated README, test report, i18n capability matrix,
   limitations, demo script, regenerated source bundle/zip.
 
+## Multilingual genuine extraction (2026-12-22)
+
+- **Hindi & Kannada extraction** (`src/engine/multilingual/`): shared clause
+  classifier (`rules.ts`) + per-language tables (`hi.ts`, `kn.ts`) extract
+  objectives, features, pages, budgets (₹ amounts verbatim), timelines
+  (calendar / numeric / relative), constraints, exclusions, responsibilities,
+  permissions, stakeholders, vague→unclear ambiguities, and
+  recurring/deferred/optional/conditional flags. Include-list splitting,
+  payment-method→commercial separation, acceptance-before-deliverables order,
+  role-need never classified as audience.
+- **Detection fixes:** the danda (U+0964) never counts as Hindi (shared by
+  Kannada/Marathi); Marathi stopword misfire fixed; `planExtraction` labels —
+  `en`, `hi`, `kn`, `mr`, `hi+en`, `kn+en` (Latin technical terms), honest
+  `unsupported` for everything else.
+- **Honest unsupported path:** zero requirements / risks / suggestions,
+  readiness score 0 with a disclaimer naming the supported languages, exactly
+  one critical question; nothing fabricated.
+- **Independent report output language:** brief locale (Settings) chooses
+  question + brief language separately from the input language; Hindi and
+  Kannada question templates + Kannada brief section titles; missing keys fall
+  back to visible English.
+- **Capability scheme:** Full (`en`, `hi`) · Extract (`kn`, `mr`) · Detect
+  (`te/ta/ml/bn/gu/ar/es/fr/de`) — Topbar badges and Settings matrix cells
+  match the engine exactly.
+- **Tests:** `tests/dataset.hi.ts` + `extract-hi.test.ts` and
+  `tests/dataset.kn.ts` + `extract-kn.test.ts` — 22 independently specified
+  cases each, asserting `quote === original.slice(start, end)` for every
+  requirement; `multilingual.test.ts` rewritten (25 tests: detection,
+  capability contract, unsupported shape, mixed input, both output-language
+  directions). Final: tsc 0 · **311/311 unit (15 files)** · build ✓
+  (main 440.86 kB / 141.47 kB gzip) · Playwright 4/4 (8.3 s).
+- **Not implemented (documented, not promised):** optional local translation
+  provider; extraction for `te/ta/ml/bn/gu/ar/es/fr/de`; interface translation
+  for `kn/mr`.

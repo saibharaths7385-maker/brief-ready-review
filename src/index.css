@@ -258,4 +258,3 @@ html[dir='rtl'] .rotate-icon { transform: scaleX(-1); }
 @media (max-width: 1279.98px) {
   .studio-grid { display: flex; flex-direction: column; gap: 1.25rem; }
 }
-

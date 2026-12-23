@@ -14,4 +14,3 @@ archive.glob('**/*', {
   ignore: ['node_modules/**', 'dist/**', '.git/**', 'BriefReady-source.zip', 'playwright-report/**', 'test-results/**']
 });
 await archive.finalize();
-

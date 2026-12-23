@@ -63,22 +63,36 @@ marketing language; review every analysis against the original client message.
 
 ## Language support (honest boundaries)
 
-1. **Requirement extraction is English-only.** Non-English requests are detected
-   (script/stopwords) and reported in the studio, and the brief raises a critical
-   “translate first or enter requirements manually” question — but no requirement
-   is silently fabricated from a language the rules do not parse.
-2. **Hindi is interface-translated this round** (shell, brief section titles,
-   fixed clarification-question templates). Other listed languages get detection
-   only; `es/fr/de` share Latin patterns partially and are labelled “Rules”.
+1. **Genuine extraction this round: English, हिन्दी (Hindi) and ಕನ್ನಡ
+   (Kannada);** मराठी (Marathi) is detected and parsed with the shared
+   Devanagari rules (honest partial — Marathi-specific vocabulary is not
+   separately tuned). Objectives, features, budgets, dates, constraints,
+   exclusions, responsibilities and permissions are extracted from Hindi and
+   Kannada requests with exact original-language quotations and UTF-16
+   evidence offsets (22 + 22 independently specified test cases, asserted
+   case by case). **Everything else is detection-only** — the studio shows
+   “Detected language: …”, and unsupported input produces an empty analysis
+   (zero requirements, zero risks, readiness score 0 with a disclaimer naming
+   the supported languages) plus exactly one critical question. No requirement
+   or risk is ever fabricated from a language the rules do not parse.
+2. **Interface languages:** English and Hindi are full (shell, brief section
+   titles, fixed question templates). Kannada gets Kannada question templates
+   and brief section titles but the interface chrome stays English (capability
+   badge “Extract”). `te/ta/ml/bn/gu/ar/es/fr/de` are detection-only.
    See `docs/i18n-capability.md` for the full matrix.
-3. **No machine-translation service is bundled.** Original quotations are never
-   translated; any future translation provider must stay optional and offline-
-   capable. Nothing in the UI claims otherwise.
-4. **Detection is heuristic.** Devanagari is reported as Hindi (script alone
-   cannot separate Hindi/Marathi); mixed scripts are flagged as mixed.
+3. **No machine-translation service is bundled** — the optional local
+   translation provider allowed by the spec was **not** implemented, and
+   nothing in the UI claims otherwise. Original quotations are never
+   translated; the report output language is chosen separately from the
+   input language, and missing template translations fall back to visible
+   English.
+4. **Detection is heuristic.** Devanagari script text is reported as Hindi
+   (script alone cannot separate Hindi/Marathi; Marathi stopwords break ties
+   when present). The danda punctuation (U+0964) is shared by several scripts
+   and never decides a language on its own. Mixed scripts are flagged as
+   mixed (e.g. `hi+en`, `kn+en` when Latin technical terms appear).
 
 ## Deliberately out of scope (Round 3)
 
 Requirement conflict intelligence, scope-change tracking, and answer-driven brief
 regeneration are documented in `docs/round3.md` and intentionally not implemented.
-

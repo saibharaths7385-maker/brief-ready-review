@@ -96,7 +96,7 @@ export default function Topbar({
                   <strong>{l.native}</strong> <span style={{ color: 'var(--fg-faint)' }}>{l.label}</span>
                 </span>
                 <span className={`badge ${l.capability === 'full' ? 'badge-ok' : l.capability === 'detection' ? '' : 'badge-brand'}`}
-                  title={{ full: 'Interface + extraction', ui: 'Interface translated; extraction English-only', rules: 'Shared Latin extraction rules apply partially', detection: 'Detection only — no interface translation yet' }[l.capability]}>
+                  title={{ full: 'Interface translated + extraction rules', extract: 'Extraction rules available (interface English)', ui: 'Interface translated; extraction not available', detection: 'Detection only — no interface translation, no extraction' }[l.capability]}>
                   {capabilityLabel(l.capability)}
                 </span>
                 {l.code === locale && <Check size={13} />}
@@ -139,4 +139,3 @@ export default function Topbar({
     </header>
   );
 }
-

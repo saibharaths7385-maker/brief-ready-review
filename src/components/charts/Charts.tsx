@@ -120,4 +120,3 @@ export function StatTile({ label, value, hint, tone = 'brand', icon }: {
     </div>
   );
 }
-

@@ -85,4 +85,3 @@ test('mobile: overview, drawer navigation and single-panel studio', async ({ pag
   await expect(inspectorPanel).toBeVisible();
   await expect(inspectorPanel.getByText(editedRequirement, { exact: true })).toBeVisible();
 });
-

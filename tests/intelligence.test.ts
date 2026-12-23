@@ -313,4 +313,3 @@ describe('Module 2 — stakeholder intelligence', () => {
     }
   });
 });
-

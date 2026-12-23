@@ -6,4 +6,3 @@
 
 No other build tooling lives here — the app itself is built by Vite
 (`vite.config.ts` at the project root).
-

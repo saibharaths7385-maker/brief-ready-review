@@ -40,4 +40,3 @@ Test status column reflects **executed results** (see `docs/test-report.md`):
 
 Measured on every `npm run test` run by `tests/dataset.test.ts`; thresholds are
 asserted at ≥0.80 so the suite fails on regression rather than overfitting.
-

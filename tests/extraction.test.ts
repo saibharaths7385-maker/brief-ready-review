@@ -254,4 +254,3 @@ describe('judge-adjudicated edge cases', () => {
     expect(constraint!.text).toContain('login');
   });
 });
-

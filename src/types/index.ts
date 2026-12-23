@@ -149,6 +149,8 @@ export interface DetectedLanguageInfo {
 export interface Analysis {
   /** Language detected in the source request (honest indicator, not a translation). */
   detectedLanguage?: DetectedLanguageInfo;
+  /** Which extraction rules actually ran: 'en' | 'hi' | 'kn' | 'mr' | 'en+hi' … or 'unsupported'. */
+  extractionLanguage?: string;
   projectType: ProjectType;
   confidence: number;
   requirements: Requirement[];
@@ -206,4 +208,3 @@ export interface Project {
 export type PageName =
   | 'overview' | 'analysis' | 'brief' | 'deliverables'
   | 'questions' | 'risks' | 'workspace' | 'settings';
-

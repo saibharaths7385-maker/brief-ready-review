@@ -1,4 +1,4 @@
-# Test report — Phase 2 (upgrade round), executed 2026-12-22
+# Test report — multilingual extraction upgrade, executed 2026-12-22
 
 All results below were executed in this environment on the current working tree.
 Nothing is estimated; every number comes from a command that ran.
@@ -8,22 +8,37 @@ Nothing is estimated; every number comes from a command that ran.
 | Suite | Command | Result |
 |---|---|---|
 | Type check | `npx tsc --noEmit` | **0 errors** |
-| Unit tests | `npm run test` (Vitest) | **252 / 252 passed** (13 files) |
+| Unit tests | `npm run test` (Vitest) | **311 / 311 passed** (15 files) |
 | Dev dataset | asserted inside `tests/dataset.test.ts` | precision **1.000**, recall **1.000**, F1 **1.000**, evidence **1.000** |
 | Unseen dataset | `tests/unseen.test.ts` (13 new requests, 14 tests) | **13 / 13 cases passed**, expectation recall **1.000** (threshold ≥ 0.85) |
-| Multilingual | `tests/multilingual.test.ts` (12 tests) | **12 / 12 passed** |
-| Production build | `npm run build` | **✓ built in 5.4 s** |
-| Browser tests | `npx playwright test` (4 specs) | **4 / 4 passed** (≈ 9 s) |
+| Hindi extraction | `tests/extract-hi.test.ts` (22 independently specified cases) | **22 / 22 passed**, every evidence quote = `original.slice(start, end)` |
+| Kannada extraction | `tests/extract-kn.test.ts` (22 independently specified cases) | **22 / 22 passed**, every evidence quote = `original.slice(start, end)` |
+| Multilingual | `tests/multilingual.test.ts` (25 tests) | **25 / 25 passed** — detection, capability honesty, unsupported shape, mixed input, independent output language |
+| Production build | `npm run build` | **✓ built** — main bundle 440.86 kB (141.47 kB gzip), pages lazy-loaded |
+| Browser tests | `npx playwright test` (4 specs) | **4 / 4 passed** (8.3 s) |
 
-## Unit suite (13 files, 252 tests)
+## Unit suite (15 files, 311 tests)
 
 `dataset · extraction · ambiguity · questions · readiness · risks · stakeholders ·
-classification · intelligence · brief · storage` plus two new Phase-2 files:
+classification · intelligence · brief · storage · persistence · evidence` plus:
 
-- **`multilingual.test.ts` (12 tests)** — script/stopword detection (hi, ta, bn, ar, es, en,
-  mixed input), honest non-English behaviour (critical extraction-unavailable
-  question, never a silent empty result), Hindi question/brief translation with
-  English fallback, Arabic RTL direction, byte-stable English briefs.
+- **`extract-hi.test.ts` + `dataset.hi.ts` (22 cases)** and
+  **`extract-kn.test.ts` + `dataset.kn.ts` (22 cases)** — genuine Hindi and
+  Kannada extraction over independently specified original-language requests:
+  objectives, features, budgets (₹ verbatim), timelines (calendar, numeric and
+  relative), constraints, exclusions, responsibilities, permissions,
+  stakeholders, vague→unclear ambiguities, recurring/deferred/conditional
+  flags, audience, acceptance. Every case asserts
+  `quote === original.slice(start, end)` for every requirement, the expected
+  `extractionLanguage`, forbidden fragments, and locale-appropriate questions.
+  Shared matcher: `tests/helpers/extract-matcher.ts`.
+- **`multilingual.test.ts` (25 tests)** — script/stopword detection (hi, kn,
+  ta, bn, ar, es, en, mixed), capability-honesty contract per badge level,
+  unsupported-language shape (empty analysis, zero risks, score 0 disclaimer,
+  one critical notice), mixed `hi+en` extraction, independent report output
+  language both directions, Hindi & Kannada extraction end-to-end with exact
+  evidence, Hindi/Kannada question + brief translation with English fallback,
+  Arabic RTL direction, byte-stable English briefs.
 - **`unseen.test.ts` + `unseen-dataset.ts`** — a **separate** evaluation set
   written after the dev dataset was frozen: ecommerce, attendance, mobile,
   freelance design, SaaS, dashboards, automation, mixed-language, negation,
@@ -75,4 +90,3 @@ themselves — analysis runs entirely in the browser.
 - Multilingual coverage this round is interface + questions/brief for **Hindi**,
   detection for 12 further languages, and **English-only extraction** — see
   `docs/i18n-capability.md`. No machine-translation service is bundled or claimed.
-

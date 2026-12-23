@@ -159,9 +159,9 @@ export default function SettingsPage({
                   <td className="py-1.5 pr-3" style={{ color: 'var(--ok)' }}>✓</td>
                   <td className="py-1.5 pr-3" style={{ color: 'var(--ok)' }}>✓</td>
                   <td className="py-1.5" style={{ color: l.capability === 'detection' ? 'var(--fg-faint)' : 'var(--ok)' }}>
-                    {l.capability === 'full' ? '✓ full (English engine)'
-                      : l.capability === 'ui' ? '◐ interface translated; extraction English-only'
-                      : l.capability === 'rules' ? '◐ shared Latin rules apply partially'
+                    {l.capability === 'full' ? '✓ interface + extraction'
+                      : l.capability === 'extract' ? '✓ extraction (interface English)'
+                      : l.capability === 'ui' ? '◐ interface translated; no extraction'
                       : '— detection only (script recognised)'}
                   </td>
                 </tr>
@@ -213,4 +213,3 @@ export default function SettingsPage({
     </div>
   );
 }
-

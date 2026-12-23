@@ -13,12 +13,12 @@ questionnaire, and a deliverables checklist — all computed offline in the brow
 
 | Check | Result |
 |---|---|
-| Unit/integration tests (Vitest) | **252 / 252 passed** (13 files) |
+| Unit/integration tests (Vitest) | **311 / 311 passed** (15 files) |
 | Dev dataset (20 requests, 87 expected requirements) | **Precision 1.000 · Recall 1.000 · F1 1.000 · Evidence 1.000** |
 | Unseen dataset (13 post-freeze requests, separate) | **13 / 13 cases · expectation recall 1.000** (threshold ≥ 0.85) |
-| Multilingual suite (detection, Hindi, fallbacks) | **12 / 12 passed** |
+| Multilingual suite (detection, Hindi & Kannada extraction, unsupported honesty, output language) | **25 / 25 passed** |
 | Type check (`tsc --noEmit`, strict) | **0 errors** |
-| Production build (`vite build`) | **Passed** — main bundle 415 KB (129 KB gzip), pages lazy-loaded |
+| Production build (`vite build`) | **Passed** — main bundle 441 KB (141 KB gzip), pages lazy-loaded |
 | Browser tests (Playwright + Chromium) | **4 / 4 passed** — workflow, command palette, Hindi interface switch, mobile layout |
 
 Full output: [`docs/test-report.md`](docs/test-report.md). Metrics are measured on every
@@ -77,7 +77,7 @@ run by `tests/dataset.test.ts` and `tests/unseen.test.ts`, never hardcoded.
 ```bash
 npm install
 npm run dev      # open the printed local URL
-npm run test     # 252 unit/integration tests (dev + unseen + multilingual)
+npm run test     # 311 unit/integration tests (dev + unseen + Hindi/Kannada + multilingual)
 npm run build    # type check + production bundle in dist/
 ```
 
@@ -105,8 +105,8 @@ BriefReady/
 │   ├── main.tsx · App.tsx        #   entry point & app shell (routing, lazy pages)
 │   ├── engine/                   #   deterministic requirements engine (no LLM)
 │   │   ├── analyze.ts            #     orchestrator: message → full analysis
-│   │   └── extraction/ … risks/  #     10 focused modules — see src/engine/README.md
-│   ├── i18n/                     #   modular catalogs (en, hi) + language detection
+│   │   ├── multilingual/ … risks/ #    incl. genuine Hindi/Kannada rules — see engine README
+│   ├── i18n/                     #   modular catalogs (en, hi, kn) + language detection
 │   ├── pages/                    #   8 route pages: overview, studio, brief,
 │   │                             #   deliverables, questions, risks, projects, settings
 │   ├── components/
@@ -115,9 +115,9 @@ BriefReady/
 │   ├── services/ · storage/ · export/ · settings.ts
 │   ├── templates/ · types/ · utils/
 │
-├── tests/                        # 252 Vitest tests (13 files): dev dataset (20 cases,
-│   │                             #   P/R/F1 1.000) + UNSEEN dataset (13 cases) +
-│   │                             #   multilingual suite — metrics reported separately
+├── tests/                        # 311 Vitest tests (15 files): dev dataset (20 cases,
+│   │                             #   P/R/F1 1.000) + UNSEEN (13) + Hindi/Kannada
+│   │                             #   extraction (22 + 22) + multilingual — separate
 ├── e2e/                          # 4 Playwright specs: workflow, i18n, palette, mobile
 ├── scripts/                      # source-zip packaging helper
 └── docs/                         # architecture, test report, i18n capability matrix, …
@@ -171,4 +171,3 @@ use **Settings → Export all projects** for backups. Do not treat it as a secur
 3. Interactive Clarification Engine  
 
 Architecture and sequencing: [`docs/round3.md`](docs/round3.md).
-

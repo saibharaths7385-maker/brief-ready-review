@@ -42,4 +42,3 @@ export function assessRisks(missing: MissingItem[], ambiguities: Ambiguity[]): R
   }
   return results;
 }
-

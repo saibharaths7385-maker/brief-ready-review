@@ -127,7 +127,8 @@ export const hi: Record<string, string> = {
   'brief.label.notProvided': 'उपलब्ध नहीं',
   'brief.label.undecided': 'अनिर्णित',
   /* multilingual honesty */
-  'i18n.extractionUnavailable': 'यह अनुरोध अंग्रेज़ी में नहीं है, इसलिए स्वचालित आवश्यकता-निष्कर्षण अभी उपलब्ध नहीं है। इसे पहले अंग्रेज़ी में अनुवाद करें, या संदेश बॉक्स में आवश्यकताएँ स्वयं दर्ज करें।',
+  'i18n.extractionUnavailable': 'यह अनुरोध समर्थित निष्कर्षण भाषाओं में से नहीं है (समर्थित: अंग्रेज़ी, हिन्दी, कन्नड)। कुछ भी निकाला नहीं गया — कृपया आवश्यकताएँ स्वयं दर्ज करें या समर्थित भाषा में अनुवाद चिपकाएँ।',
+  'i18n.nothingExtracted': 'इस टेक्स्ट से अभी कोई आवश्यकता नहीं निकली — स्वयं दर्ज करें या विवरण बढ़ाएँ।',
   /* fixed clarification-question templates (missing details) */
   'missing.objective': 'इस परियोजना को क्या हासिल करना चाहिए?',
   'missing.audience': 'इसका उपयोग कौन करेगा और उनकी मुख्य आवश्यकताएँ क्या हैं?',
@@ -148,4 +149,3 @@ export const hi: Record<string, string> = {
   'ambiguous.template': 'स्रोत में “{phrase}” अस्पष्ट है। कृपया स्पष्ट करें कि इसका शाब्दिक अर्थ है या आशय।',
   'responsibility.template': 'स्रोत में “{task}” का उल्लेख है, पर यह अस्पष्ट है कि इसके लिए कौन ज़िम्मेदार होगा।'
 };
-

@@ -17,8 +17,8 @@ test('interface language switch translates navigation with honest capability bad
   await page.goto('/');
   await page.getByRole('button', { name: 'Interface language' }).click();
   const hindiOption = page.getByRole('option', { name: /Hindi/ });
-  // honest capability badge: Hindi is interface-translation only this round
-  await expect(hindiOption).toContainText('UI');
+  // honest capability badge: Hindi is full this round (interface + extraction)
+  await expect(hindiOption).toContainText('Full');
   await hindiOption.click();
   // shell navigation is translated
   await expect(page.getByRole('button', { name: 'विश्लेषण स्टूडियो', exact: true })).toBeVisible();
@@ -27,6 +27,6 @@ test('interface language switch translates navigation with honest capability bad
   await page.getByRole('button', { name: 'सेटिंग्स', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'सेटिंग्स', exact: true })).toBeVisible();
   await expect(page.getByText('detection only (script recognised)').first()).toBeVisible();
-  await expect(page.getByText('interface translated; extraction English-only').first()).toBeVisible();
+  await expect(page.getByText('✓ interface + extraction').first()).toBeVisible();
+  await expect(page.getByText('✓ extraction (interface English)').first()).toBeVisible();
 });
-

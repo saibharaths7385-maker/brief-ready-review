@@ -549,4 +549,3 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
   }
   return result;
 }
-

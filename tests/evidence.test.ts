@@ -100,4 +100,3 @@ describe('semantic evidence verification (Fix I)', () => {
     expect(isEvidenceSemanticSupport(text, req)).toBe(true);
   });
 });
-

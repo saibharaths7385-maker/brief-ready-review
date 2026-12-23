@@ -12,4 +12,3 @@
 
 - If asked about accuracy: “The 20-request development dataset measures precision 1.000, recall 1.000, F1 1.000; a separate 13-request unseen set written afterwards measures expectation recall 1.000 — both re-run on every `npm run test`, see `docs/test-report.md`.”
 - If asked about limits: “Extraction is English-only; Hindi covers the interface and fixed templates; the full matrix is `docs/i18n-capability.md` and every other boundary is in `docs/limitations.md`.”
-

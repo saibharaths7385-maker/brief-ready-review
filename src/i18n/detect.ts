@@ -89,11 +89,11 @@ export function detectLanguage(input: string): DetectedLanguage {
 function STOPWORDS_de_marathi(): string[] {
   // Common Marathi function words (Devanagari) — used only to disambiguate
   // the script, never to claim full Marathi understanding.
-  return ['आहे', 'आणि', 'करण्यासाठी', 'वापरकर्ते', 'ग्राहक'];
+  return ['आहे', 'आणि', 'करण्यासाठी', 'आम्हाला', 'करावा', 'होईल'];
 }
 
-/** True when extraction can meaningfully run on this language (English only, this round). */
+/** Languages with dedicated extraction rules this round. Marathi shares the
+ *  Devanagari script, so its text runs through the Hindi-tuned rule table. */
 export function extractionSupported(code: string): boolean {
-  return code === 'en' || code === 'unknown';
+  return code === 'en' || code === 'unknown' || code === 'hi' || code === 'kn' || code === 'mr';
 }
-

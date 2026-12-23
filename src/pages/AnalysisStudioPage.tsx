@@ -694,4 +694,3 @@ export default function AnalysisStudioPage({
     </div>
   );
 }
-

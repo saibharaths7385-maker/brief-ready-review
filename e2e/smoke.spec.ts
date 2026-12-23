@@ -43,4 +43,3 @@ test('home to local analysis workflow, through to export', async ({ page }) => {
   await page.getByRole('button', { name: 'Dark' }).click();
   await expect(page.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
 });
-

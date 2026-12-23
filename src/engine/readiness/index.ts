@@ -106,4 +106,3 @@ export function calculateReadiness(
     disclaimer: 'This score measures information completeness using the documented rules. It is not a probability of project success.'
   };
 }
-

@@ -188,4 +188,3 @@ export function unseenSummary(results: Array<{ id: string; group: string; passed
     byGroup: results
   };
 }
-

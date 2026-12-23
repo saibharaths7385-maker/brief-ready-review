@@ -1,6 +1,10 @@
 # tests/ — unit & integration suite (Vitest)
 
-**252 tests in 13 files, all passing.** Pure logic only — no browser, no network.
+**311 tests in 15 files, all passing.** Pure logic only — no browser, no network.
+
+Includes the genuine-extraction suites: `extract-hi.test.ts` (22 Hindi cases)
+and `extract-kn.test.ts` (22 Kannada cases), each asserting exact
+original-language evidence quotations via `helpers/extract-matcher.ts`.
 
 ```bash
 npm test          # or: npx vitest run
@@ -26,4 +30,3 @@ Data files: `dataset.ts` (dev set, 20 requests) and `unseen-dataset.ts`
 (separate post-freeze set, 13 requests). Dev and unseen metrics are asserted in
 different files and printed as separate `[DEV]` / `[UNSEEN]` lines — see
 [`../docs/test-report.md`](../docs/test-report.md).
-
