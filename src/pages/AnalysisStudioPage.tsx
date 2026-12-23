@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Clipboard, Play, RotateCcw, Sparkles, Loader2, ChevronRight, Search, Users } from 'lucide-react';
+import { Clipboard, Play, RotateCcw, Sparkles, Loader2, ChevronLeft, ChevronRight, Search, Users } from 'lucide-react';
 import type { Analysis, Project, ProjectType, Requirement } from '../types';
 import { PROJECT_TYPES } from '../types';
 import { SAMPLE_REQUESTS } from '../templates/samples';
@@ -32,6 +32,56 @@ const COMPLETENESS_CATEGORIES: Array<{ key: Requirement['category']; label: stri
   { key: 'technology', label: 'Technology' },
   { key: 'deliverables', label: 'Deliverables' }
 ];
+const STUDIO_PANELS = [
+  { id: 'input', label: '1 · Message' },
+  { id: 'requirements', label: '2 · Requirements' },
+  { id: 'inspector', label: '3 · Inspector' }
+] as const;
+type StudioPanel = typeof STUDIO_PANELS[number]['id'];
+
+function StudioNavigation({ activePanel, onSelect, placement, panelLabel }: {
+  activePanel: StudioPanel;
+  onSelect: (panel: StudioPanel) => void;
+  placement: 'top' | 'bottom';
+  panelLabel?: string;
+}) {
+  const activeIndex = STUDIO_PANELS.findIndex(panel => panel.id === activePanel);
+  const previous = STUDIO_PANELS[activeIndex - 1];
+  const next = STUDIO_PANELS[activeIndex + 1];
+
+  return (
+    <nav
+      className={`studio-navigation studio-navigation-${placement}`}
+      aria-label={placement === 'top' ? 'Studio panel navigation' : `${panelLabel} panel navigation`}
+    >
+      <div className="studio-tabs" role="tablist" aria-label="Studio panels">
+        {STUDIO_PANELS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={activePanel === id}
+            aria-controls={`studio-panel-${id}`}
+            onClick={() => onSelect(id)}
+            className={`chip studio-tab ${activePanel === id ? 'is-active' : ''}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="studio-navigation-controls">
+        <button type="button" disabled={!previous} onClick={() => previous && onSelect(previous.id)}>
+          <ChevronLeft size={15} aria-hidden="true" />
+          <span>{previous ? `Previous: ${previous.label}` : 'Previous'}</span>
+        </button>
+        <button type="button" disabled={!next} onClick={() => next && onSelect(next.id)}>
+          <span>{next ? `Next: ${next.label}` : 'Next'}</span>
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      </div>
+    </nav>
+  );
+}
 
 function ScoreRing({ score }: { score: number }) {
   const radius = 34;
@@ -114,15 +164,25 @@ export default function AnalysisStudioPage({
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [groupByStakeholder, setGroupByStakeholder] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'input' | 'requirements' | 'inspector'>('input');
+  const [activePanel, setActivePanel] = useState<StudioPanel>('input');
   const [widths, setWidths] = useState({ left: 34, mid: 36 });
   const gridRef = useRef<HTMLDivElement>(null);
+  const panelRefs = useRef<Record<StudioPanel, HTMLElement | null>>({ input: null, requirements: null, inspector: null });
+  const previousPanel = useRef<StudioPanel | null>(null);
   const draggingRef = useRef<'left' | 'mid' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { locale } = useI18n();
   const t = useT();
   useEffect(() => { setText(project.rawText); setTypeOverride(project.projectTypeOverride); setSelected(null); setFilter('all'); setSearch(''); setCategoryFilter('all'); setGroupByStakeholder(false); setError(''); }, [project.id]);
+  useEffect(() => {
+    if (previousPanel.current === activePanel) return;
+    previousPanel.current = activePanel;
+    panelRefs.current[activePanel]?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
+  }, [activePanel]);
 
   /* Resizable columns (pointer drag); only active at ≥1280px per CSS. */
   useEffect(() => {
@@ -274,20 +334,12 @@ export default function AnalysisStudioPage({
         )}
       </div>
 
-      {/* Mobile single-panel navigation */}
-      <div className="studio-tabs xl:hidden" role="tablist" aria-label="Studio panels">
-        {([['input', '1 · Message'], ['requirements', '2 · Requirements'], ['inspector', '3 · Inspector']] as const).map(([value, label]) => (
-          <button key={value} role="tab" aria-selected={mobileTab === value} onClick={() => setMobileTab(value)}
-            className="chip" style={mobileTab === value ? { background: 'var(--brand-soft)', color: 'var(--brand)', borderColor: 'var(--brand)' } : undefined}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="top" />
 
       <div ref={gridRef} className="studio-grid items-start"
         style={{ '--col-left': `${widths.left}%`, '--col-mid': `${widths.mid}%` } as CSSProperties}>
         {/* ── Panel 1: original request + evidence highlight ─────────────── */}
-        <section aria-label="Original request panel" className={`studio-panel surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230] ${mobileTab === 'input' ? 'is-active' : ''}`}>
+        <section ref={element => { panelRefs.current.input = element; }} id="studio-panel-input" aria-label="Original request panel" className={`studio-panel surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230] ${activePanel === 'input' ? 'is-active' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">1 · Original client message</h2>
@@ -345,13 +397,14 @@ export default function AnalysisStudioPage({
               </> : text || 'No message entered.'}
             </pre>
           </div>
+          <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="bottom" panelLabel="Message" />
         </section>
 
         <div className="studio-handle" aria-hidden="true"
           onPointerDown={() => { draggingRef.current = 'left'; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
         {/* ── Panel 2: analyzed requirements ─────────────────────────────── */}
-        <section aria-label="Requirements panel" className={`studio-panel space-y-5 ${mobileTab === 'requirements' ? 'is-active' : ''}`}>
+        <section ref={element => { panelRefs.current.requirements = element; }} id="studio-panel-requirements" aria-label="Requirements panel" className={`studio-panel space-y-5 ${activePanel === 'requirements' ? 'is-active' : ''}`}>
           {!analysis ? (
             <div className="surface rounded-2xl border border-dashed border-line bg-white p-8 text-center dark:border-slate-700 dark:bg-[#172230]">
               <Sparkles className="mx-auto mb-3 text-brand" size={28} />
@@ -469,13 +522,14 @@ export default function AnalysisStudioPage({
               </section>
             </>
           )}
+          <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="bottom" panelLabel="Requirements" />
         </section>
 
         <div className="studio-handle" aria-hidden="true"
           onPointerDown={() => { draggingRef.current = 'mid'; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
         {/* ── Panel 3: requirement inspector + intelligence ───────────────── */}
-        <section aria-label="Evidence and intelligence panel" className={`studio-panel space-y-5 ${mobileTab === 'inspector' ? 'is-active' : ''}`}>
+        <section ref={element => { panelRefs.current.inspector = element; }} id="studio-panel-inspector" aria-label="Evidence and intelligence panel" className={`studio-panel space-y-5 ${activePanel === 'inspector' ? 'is-active' : ''}`}>
           {!analysis && (
             <div className="surface rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted dark:border-slate-700 dark:bg-[#172230] dark:text-slate-300">
               Analysis output — evidence, readiness, questions and risks — will appear here.
@@ -629,6 +683,7 @@ export default function AnalysisStudioPage({
               </section>
             </>
           )}
+          <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="bottom" panelLabel="Inspector" />
         </section>
       </div>
       {analysis && (
