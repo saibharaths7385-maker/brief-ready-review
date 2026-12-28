@@ -56,7 +56,7 @@ export const es: LocaleRules = {
     { re: /velocidad|tiempo de carga|tiempo de respuesta/i, category: 'nonfunctional' },
     { re: /integración|conexión|conectar/i, category: 'integrations' }
   ],
-  audience: /(?:para|dirigido a)\s+(?:los|las|el|la)?\s*(?:estudiantes|alumnos|usuarios|clientes|profesores)|(?:lo usan|la usan|los usan)/i,
+  audience: /(?:para|dirigido a)\s+(?:los|las|el|la)?\s*(?:estudiantes|alumnos|universitarios|usuarios|clientes|pacientes|administradores|profesores)|(?:estudiantes|clientes|pacientes|administradores)[^.]*\b(?:usan|pueden|gestionan|reservan)\b|(?:lo usan|la usan|los usan)/i,
   objective: /objetivo|meta|propósito|finalidad/i,
   constraints: /solo|únicamente|limitado|obligatorio|restringido|prohibido/i,
   /* `no ` matched the tail of `teléfono` and `sin ` the tail of ordinary words;

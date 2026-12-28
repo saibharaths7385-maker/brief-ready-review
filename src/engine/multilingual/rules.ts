@@ -16,6 +16,7 @@ import type {
   Responsibility, Stakeholder
 } from '../../types';
 import { makeEvidence } from '../evidence';
+import { hasNumericActionTrigger, isMeasurablePerformanceRequirement, isNonNegatingLimit } from '../classification';
 import { makeId } from '../../utils/id';
 
 export interface LocaleRules {
@@ -234,6 +235,8 @@ function objectCategoryFor(text: string, rules: LocaleRules): RequirementCategor
 }
 
 function categoryFor(text: string, rules: LocaleRules, num = asciiDigits(text)): RequirementCategory | undefined {
+  if (isMeasurablePerformanceRequirement(text)) return 'nonfunctional';
+  if (hasNumericActionTrigger(text)) return 'functional';
   if (rules.pages.test(text)) return 'pages';
   if (rules.budgetWords.test(text) && rules.amount.test(num)) return 'budget';
   if (rules.commercial.test(text)) return 'commercial';
@@ -248,11 +251,11 @@ function categoryFor(text: string, rules: LocaleRules, num = asciiDigits(text)):
      only consulted here so that OTP/WhatsApp clauses still reach the object
      rules below. */
   if (rules.platform.test(text)) return rules.technology.test(text) ? 'technology' : 'platform';
-  if (rules.audience.test(text)) return 'audience';
   if (rules.objects.some(o => o.re.test(text))) {
     const hit = rules.objects.find(o => o.re.test(text));
     if (hit) return hit.category;
   }
+  if (rules.audience.test(text)) return 'audience';
   return undefined;
 }
 
@@ -303,8 +306,40 @@ export function classifyClause(
     ...(flags.recurring ? { recurring: flags.recurring } : {})
   };
 
+  const technologySegments = text.split(/,\s*|;\s*|\b(?:but|however|लेकिन|मगर|ಆದರೆ|ಆದರೂ)\b/iu);
+  const technologyPattern = new RegExp(
+    rules.technology.source,
+    rules.technology.flags.includes('g') ? rules.technology.flags : `${rules.technology.flags}g`,
+  );
+  const technologyMentions = technologySegments.flatMap(segment =>
+    Array.from(segment.matchAll(technologyPattern), match => ({ segment, name: match[0] })),
+  );
+  if (technologyMentions.length > 1 && rules.negation.test(text)) {
+    let searchFrom = 0;
+    for (const segment of technologySegments) {
+      const start = text.indexOf(segment, searchFrom);
+      if (start < 0) continue;
+      searchFrom = start + segment.length;
+      const excluded = rules.negation.test(segment) && !isNonNegatingLimit(segment);
+      for (const match of segment.matchAll(technologyPattern)) {
+        emit.requirement({
+          text: match[0], category: 'technology', clauseStart: clause.start + start,
+          clauseEnd: clause.start + start + segment.length, status: statusFor(segment, rules), excluded,
+        });
+      }
+    }
+    return;
+  }
+
+  if (rules.audience.test(text) && !addRequest) {
+    emit.requirement({
+      text, category: 'audience', clauseStart: clause.start, clauseEnd: clause.end,
+      status: statusFor(text, rules), ...extra
+    });
+  }
+
   /* ── 1. Negation → excluded constraint (never a feature) ─────────── */
-  if (rules.negation.test(text)) {
+  if (rules.negation.test(text) && !isNonNegatingLimit(text)) {
     /* The exclusion is carried by `excluded`, not by the category: a ruled-out
        capability keeps the category of the thing it names (a payment is a
        commercial item, a chat is a feature) so that reports can say *what* was
@@ -328,6 +363,17 @@ export function classifyClause(
     return;
   }
 
+  const costInclusion = text.match(/(?:\b(?:including|inclusive of|covering|plus)\s+(?:the\s+)?(hosting|domain(?: name)?|maintenance|support|tax(?:es)?)\b|(hosting|domain(?: name)?|maintenance|support|tax(?:es)?|होस्टिंग|डोमेन|ನಿರ್ವಹಣೆ|ಹೋಸ್ಟಿಂಗ್)\s*(?:सहित|शामिल|ಒಳಗೊಂಡು|ಸೇರಿದ))/i);
+  if (costInclusion && rules.budgetWords.test(text) && rules.amount.test(num)) {
+    const item = costInclusion[1] ?? costInclusion[2];
+    if (item) {
+      emit.requirement({
+        text: item, category: 'commercial', clauseStart: clause.start, clauseEnd: clause.end,
+        status: statusFor(text, rules), ...extra
+      });
+    }
+  }
+
   /* ── 2. Budget / commercial (amounts preserved verbatim) ─────────── */
   if (rules.hostingInBudget.test(text)) {
     emit.requirement({
@@ -335,7 +381,7 @@ export function classifyClause(
       status: statusFor(text, rules)
 , ...extra
     });
-    return;
+    if (!rules.budgetWords.test(text) || !rules.amount.test(num)) return;
   }
   if (rules.budgetWords.test(text)) {
     const category: RequirementCategory = rules.amount.test(num) ? 'budget' : 'commercial';
@@ -415,19 +461,6 @@ export function classifyClause(
     }
   }
 
-  /* ── 5. Audience ─────────────────────────────────────────────────── */
-  /* "Add a blog for exercise articles" is a request with a purpose clause, not
-     an audience statement — the `for …` pattern used to win and the blog was
-     lost (measured in bn and gu). */
-  if (rules.audience.test(text) && !addRequest) {
-    emit.requirement({
-      text, category: 'audience', clauseStart: clause.start, clauseEnd: clause.end,
-      status: statusFor(text, rules)
-, ...extra
-    });
-    return;
-  }
-
   /* ── 5b. Include-list: head states the goal, items become features ── */
   const intro = text.match(rules.listIntro);
   if (intro && intro.index !== undefined) {
@@ -485,7 +518,8 @@ export function classifyClause(
   const category: RequirementCategory | undefined = addRequest && (rawCategory === 'content' || rawCategory === 'audience')
     ? 'features'
     : rawCategory;
-  if (category && (rules.need.test(text) || addRequest || rules.objects.some(o => o.re.test(text)))) {
+  if (category && (rules.need.test(text) || addRequest || rules.objects.some(o => o.re.test(text)) ||
+      hasNumericActionTrigger(text) || isMeasurablePerformanceRequirement(text))) {
     emit.requirement({
       text, category, clauseStart: clause.start, clauseEnd: clause.end,
       status: statusFor(text, rules)
@@ -530,13 +564,14 @@ export function classifyClause(
 
 /** Flags a clause carries, applied by the caller to the emitted requirement. */
 export function clauseFlags(text: string, rules: LocaleRules) {
+  const numericTrigger = hasNumericActionTrigger(text);
   return {
     deferred: rules.deferred.test(text),
     proposed: rules.proposed.test(text),
     optional: rules.optional.test(text),
-    conditional: rules.conditional.test(text) || rules.approval.test(text) || rules.operational.test(text),
+    conditional: rules.conditional.test(text) || rules.approval.test(text) || rules.operational.test(text) || numericTrigger,
     conditionKind: rules.approval.test(text) ? 'approval' as const
-      : rules.operational.test(text) ? 'operational' as const : undefined,
+      : rules.operational.test(text) || numericTrigger ? 'operational' as const : undefined,
     recurring: firstMatchText(text, rules.recurring),
     milestone: false
   };

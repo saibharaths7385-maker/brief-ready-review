@@ -28,11 +28,27 @@ export interface ConflictResolutionResult {
   readiness: Readiness;
   /** Requirement/responsibility ids dropped from the accepted state. */
   removed: string[];
+  removedRequirements: Requirement[];
+  removedResponsibilities: Responsibility[];
   changed: boolean;
   outcome: ConflictResolutionOutcome;
   /** True when the engine refused to guess — the conflict stays open. */
   needsManualReview: boolean;
   summary: string;
+}
+
+export interface ConflictRestorationResult {
+  requirements: Requirement[];
+  responsibilities: Responsibility[];
+  readiness: Readiness;
+  changed: boolean;
+  needsManualReview: boolean;
+  summary: string;
+}
+
+export interface ReplayedConflictResolutions {
+  analysis: Analysis;
+  conflicts: ConflictRecord[];
 }
 
 const RESPONSIBILITY_PREFIX = 'responsibility:';
@@ -85,11 +101,27 @@ export function applyConflictResolution(
     calculateReadiness(requirements, analysis.ambiguities ?? [], analysis.missing ?? []);
 
   if (choice === 'both') {
+    if (conflict.certainty === 'confirmed') {
+      return {
+        requirements,
+        responsibilities,
+        readiness: readinessOf(),
+        removed: [],
+        removedRequirements: [],
+        removedResponsibilities: [],
+        changed: false,
+        outcome: 'ambiguous',
+        needsManualReview: true,
+        summary: 'Not resolved: both statements are confirmed contradictions. Choose which statement stands or clarify the scope before closing this conflict.',
+      };
+    }
     return {
       requirements,
       responsibilities,
       readiness: readinessOf(),
       removed: [],
+      removedRequirements: [],
+      removedResponsibilities: [],
       changed: false,
       outcome: 'kept-both',
       needsManualReview: false,
@@ -99,6 +131,8 @@ export function applyConflictResolution(
 
   const losing = choice === 'first' ? conflict.second : conflict.first;
   const removed: string[] = [];
+  const removedRequirements: Requirement[] = [];
+  const removedResponsibilities: Responsibility[] = [];
   let summary: string;
   let outcome: ConflictResolutionOutcome = 'removed';
 
@@ -107,8 +141,10 @@ export function applyConflictResolution(
     const idx = responsibilities.findIndex((r) => r.id === id || r.task.trim() === losing.text.trim());
     if (idx >= 0) {
       removed.push(responsibilities[idx].id);
-      responsibilities.splice(idx, 1);
+      removedResponsibilities.push(responsibilities.splice(idx, 1)[0]);
       summary = `Removed the responsibility “${losing.text}” that the resolved conflict rejected.`;
+    } else if (conflict.resolution?.choice === choice && conflict.resolution.removedResponsibilities.length > 0) {
+      summary = 'The rejected responsibility was already removed by this resolution; no additional change was needed.';
     } else {
       summary = 'The rejected responsibility is no longer present — only the conflict record changed.';
       outcome = 'missing';
@@ -117,8 +153,10 @@ export function applyConflictResolution(
     const target = pickTarget(requirements, losing);
     if (target.status === 'found') {
       removed.push(requirements[target.index].id);
-      requirements.splice(target.index, 1);
+      removedRequirements.push(requirements.splice(target.index, 1)[0]);
       summary = `Removed “${losing.text}” from the accepted requirements — the conflicting statement now stands on its own.`;
+    } else if (conflict.resolution?.choice === choice && conflict.resolution.removedRequirements.length > 0) {
+      summary = 'The rejected requirement was already removed by this resolution; no additional change was needed.';
     } else if (target.status === 'ambiguous') {
       outcome = 'ambiguous';
       summary = `Not resolved: ${target.count} accepted requirements match the rejected statement. Remove the one that should go by hand — the conflict stays open so it is never resolved by guesswork.`;
@@ -133,11 +171,111 @@ export function applyConflictResolution(
     responsibilities,
     readiness: readinessOf(),
     removed,
+    removedRequirements,
+    removedResponsibilities,
     changed: removed.length > 0,
-    outcome: removed.length > 0 ? outcome : (outcome === 'removed' ? 'missing' : outcome),
-    needsManualReview: outcome === 'ambiguous' || outcome === 'missing',
+    outcome: removed.length > 0 ? outcome
+      : conflict.resolution?.choice === choice && (conflict.resolution.removedRequirements.length > 0 || conflict.resolution.removedResponsibilities.length > 0)
+        ? 'removed'
+        : (outcome === 'removed' ? 'missing' : outcome),
+    needsManualReview: (outcome === 'ambiguous' || outcome === 'missing')
+      && !(conflict.resolution?.choice === choice
+        && (conflict.resolution.removedRequirements.length > 0 || conflict.resolution.removedResponsibilities.length > 0)),
     summary,
   };
+}
+
+export function restoreConflictResolution(
+  analysis: Analysis,
+  conflict: ConflictRecord,
+): ConflictRestorationResult {
+  const requirements = (analysis.requirements ?? []).map((r) => ({ ...r }));
+  const responsibilities = (analysis.responsibilities ?? []).map((r) => ({ ...r }));
+  const resolution = conflict.resolution;
+  if (!resolution) {
+    return {
+      requirements,
+      responsibilities,
+      readiness: calculateReadiness(requirements, analysis.ambiguities ?? [], analysis.missing ?? []),
+      changed: false,
+      needsManualReview: true,
+      summary: 'Cannot reopen safely: this conflict has no saved resolution snapshot. Restore the rejected statement manually before resolving it again.',
+    };
+  }
+  let changed = false;
+  for (const saved of resolution.removedRequirements) {
+    if (requirements.some((r) => r.id === saved.id || (r.category === saved.category && r.text.trim() === saved.text.trim()))) continue;
+    requirements.push({ ...saved });
+    changed = true;
+  }
+  for (const saved of resolution.removedResponsibilities) {
+    if (responsibilities.some((r) => r.id === saved.id || (r.task.trim() === saved.task.trim() && r.owner === saved.owner))) continue;
+    responsibilities.push({ ...saved });
+    changed = true;
+  }
+  return {
+    requirements,
+    responsibilities,
+    readiness: calculateReadiness(requirements, analysis.ambiguities ?? [], analysis.missing ?? []),
+    changed,
+    needsManualReview: false,
+    summary: changed
+      ? 'Restored the rejected statement(s) from the saved resolution snapshot; the conflict is open for a new decision.'
+      : 'The rejected statement(s) are already present; reopening is safe and made no duplicate changes.',
+  };
+}
+
+/** Reapply saved decisions to a fresh analysis before it becomes accepted state. */
+export function replayConflictResolutions(
+  analysis: Analysis,
+  conflicts: ConflictRecord[],
+): ReplayedConflictResolutions {
+  let current = analysis;
+  const reopen = (conflict: ConflictRecord, note: string): ConflictRecord => ({
+    ...conflict,
+    status: 'open',
+    note,
+    history: [...conflict.history.slice(-99), { at: new Date().toISOString(), status: 'open', note }],
+  });
+  const updated = conflicts.map((conflict) => {
+    if (conflict.status !== 'resolved') return conflict;
+    if (!conflict.resolution) {
+      return reopen(conflict, 'Reanalysis found a resolved conflict without a saved resolution snapshot. It was reopened rather than silently accepting an unverified state.');
+    }
+    if (conflict.resolution.choice === 'both' && conflict.certainty === 'confirmed') {
+      return reopen(conflict, 'Both sides of a confirmed contradiction cannot be accepted together. Choose one statement or clarify the conflict.');
+    }
+    const result = applyConflictResolution(current, conflict, conflict.resolution.choice);
+    if (result.needsManualReview) {
+      return reopen(conflict, result.summary);
+    }
+    if (result.changed) {
+      current = {
+        ...current,
+        requirements: result.requirements,
+        responsibilities: result.responsibilities,
+        readiness: result.readiness,
+      };
+    }
+    const losingSide = conflict.resolution.choice === 'first' ? conflict.second : conflict.first;
+    const removedRequirements = result.removedRequirements.length
+      ? result.removedRequirements
+      : conflict.resolution.removedRequirements.map((saved) =>
+          saved.text.trim() === losingSide.text.trim() && losingSide.evidence
+            ? { ...saved, evidence: losingSide.evidence }
+            : saved);
+    return {
+      ...conflict,
+      resolution: {
+        ...conflict.resolution,
+        removedRequirements,
+        removedResponsibilities: result.removedResponsibilities.length
+          ? result.removedResponsibilities
+          : conflict.resolution.removedResponsibilities,
+      },
+    };
+  });
+  return { analysis: current, conflicts: updated };
 }
 
 /** Convenience for tests/UI: the two statements of a conflict, in order. */

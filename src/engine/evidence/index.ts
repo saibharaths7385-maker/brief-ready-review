@@ -1,4 +1,5 @@
 import type { Evidence, Requirement } from '../../types';
+import { isNonNegatingLimit } from '../classification';
 
 export function makeEvidence(
   original: string,
@@ -69,7 +70,7 @@ export function isEvidenceSemanticSupport(original: string, requirement: Semanti
   if (requirement.category === 'constraints') return NEGATION_RE.test(quote);
 
   /* Positive claims must not rest on negated wording. */
-  if (NEGATION_RE.test(quote) && negationTargets(quote, text)) return false;
+  if (NEGATION_RE.test(quote) && !isNonNegatingLimit(quote) && negationTargets(quote, text)) return false;
 
   /* Numerical qualifiers must survive into the quotation. */
   const numbers = text.match(/\d[\d,]*(?:\.\d+)?/g) ?? [];

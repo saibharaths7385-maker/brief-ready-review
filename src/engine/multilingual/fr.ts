@@ -56,7 +56,7 @@ export const fr: LocaleRules = {
     { re: /vitesse|temps de chargement|temps de réponse/i, category: 'nonfunctional' },
     { re: /intégration|connexion|connecter/i, category: 'integrations' }
   ],
-  audience: /(?:pour|destiné à|destinée à)\s+(?:les|le|la|des)?\s*(?:étudiants|élèves|utilisateurs|clients|professeurs)/i,
+  audience: /(?:pour|destiné à|destinée à)\s+(?:les|le|la|des)?\s*(?:étudiants|élèves|universitaires|utilisateurs|clients|patients|administrateurs|professeurs)|(?:étudiants|clients|patients|administrateurs)[^.]*\b(?:utilisent|peuvent|gèrent|réservent)\b/i,
   objective: /objectif|but|finalité/i,
   constraints: /seulement|uniquement|limité|obligatoire|restreint|interdit/i,
   negation: /\bne pas\b|n'est pas|\bpas de\b|pas d'|\baucun\b|\bsans\b|\bjamais\b|n'inclut pas|exclure|supprimer|retirer|pas nécessaire/i,

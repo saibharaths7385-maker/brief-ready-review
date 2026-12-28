@@ -47,6 +47,24 @@ function certaintyOf(a: NormalizedRequirement, b: NormalizedRequirement): Confli
     return 'confirmed';
   }
   if (aCond || bCond) return 'potential';
+  if (a.category === 'timeline' && b.category === 'timeline') {
+    const intent = (value: string) => {
+      if (/\b(?:final\s+)?deadline|due date\b/i.test(value)) return 'deadline';
+      if (/\b(?:deliver(?:y)?|handover|dispatch)\b/i.test(value)) return 'delivery';
+      if (/\b(?:launch|go[- ]live|release|publish)\b/i.test(value)) return 'launch';
+      if (/\b(?:complete|completion|finish)\b/i.test(value)) return 'completion';
+      return undefined;
+    };
+    const aIntent = intent(`${a.context ?? ''} ${a.text}`);
+    const bIntent = intent(`${b.context ?? ''} ${b.text}`);
+    if (aIntent && bIntent && aIntent !== bIntent) return 'potential';
+    const deliveryWindow = /\b(?:deliver(?:y)?|within|in)\b[^.!?]{0,40}\b\d+\s*(?:days?|weeks?|months?)\b/i;
+    const finalDeadline = /\b(?:final\s+)?deadline\b/i;
+    if ((deliveryWindow.test(`${a.context ?? ''} ${a.text}`) && finalDeadline.test(`${b.context ?? ''} ${b.text}`))
+        || (deliveryWindow.test(`${b.context ?? ''} ${b.text}`) && finalDeadline.test(`${a.context ?? ''} ${a.text}`))) {
+      return 'potential';
+    }
+  }
   // Alternatives (undecided) can never be confirmed conflicts.
   if (a.disposition === 'undecided' || b.disposition === 'undecided') {
     return 'needs-clarification';
@@ -72,7 +90,8 @@ function pairEligible(a: NormalizedRequirement, b: NormalizedRequirement): boole
  *  normalize.moneyScope) so a total-funds figure never contradicts a website
  *  cap, and a monthly licence never contradicts a one-off build budget. */
 function isFixedEntity(entity: string): boolean {
-  return entity === 'budget' || entity.startsWith('budget:') || entity === 'deadline' || entity === 'page-count';
+  return entity === 'budget' || entity.startsWith('budget:') || entity === 'deadline'
+    || entity.startsWith('business:') || entity === 'page-count';
 }
 
 function sameEntity(a: NormalizedRequirement, b: NormalizedRequirement): boolean {
@@ -139,6 +158,7 @@ function typeFor(
   a: NormalizedRequirement, b: NormalizedRequirement,
   signals: { numbers: boolean; dates: boolean },
 ): ConflictType {
+  if (a.entity === 'business:appointment-registration') return 'contradiction';
   if (a.category === 'budget') return 'budget';
   if (a.category === 'timeline' || signals.dates) return 'timeline';
   // A figure mismatch outside budget/timeline is a numeric conflict
@@ -153,10 +173,21 @@ function typeFor(
 }
 
 function sideOf(n: NormalizedRequirement, sourceText?: string) {
-  const evidence = sourceText && n.evidence && isEvidenceValid(sourceText, n.evidence)
-    ? n.evidence
-    : undefined;
+  const evidence = n.evidence && (!sourceText || isEvidenceValid(sourceText, n.evidence))
+    ? n.evidence : undefined;
   return { requirementId: n.id, text: n.requirement.text, evidence };
+}
+
+function bindEvidenceToSource(requirement: Requirement, sourceText: string): Requirement {
+  if (isEvidenceValid(sourceText, requirement.evidence)) return requirement;
+  const quote = requirement.text.trim().replace(/[.!?;\u0964]+$/u, '');
+  if (!quote) return { ...requirement, evidence: undefined };
+  const start = sourceText.indexOf(quote);
+  if (start < 0) return { ...requirement, evidence: undefined };
+  return {
+    ...requirement,
+    evidence: { quote, start, end: start + quote.length, sourceRef: requirement.evidence?.sourceRef ?? 'request' },
+  };
 }
 
 function explain(
@@ -200,6 +231,12 @@ function questionFor(
   a?: NormalizedRequirement,
   b?: NormalizedRequirement,
 ): string {
+  if (a?.entity === 'business:appointment-registration') {
+    return 'Must patients register before booking appointments, or may they book without creating an account?';
+  }
+  if (a?.entity.startsWith('business:data-storage:')) {
+    return 'Should this data be retained by the application, or is all data storage prohibited?';
+  }
   if (!a || !b) {
     return type === 'business-rule'
       ? 'Who is the single accountable owner for this action?'
@@ -320,6 +357,8 @@ function insideStatedRange(a: NormalizedRequirement, b: NormalizedRequirement): 
 function classifyPair(
   a: NormalizedRequirement, b: NormalizedRequirement, sourceText?: string,
 ): ConflictRecord | null {
+  if (!a.evidence || !b.evidence) return null;
+  if (sourceText && (!isEvidenceValid(sourceText, a.evidence) || !isEvidenceValid(sourceText, b.evidence))) return null;
   if (!pairEligible(a, b)) return null;
   if (!sameEntity(a, b)) return null;
 
@@ -360,6 +399,8 @@ function responsibilityPair(
   a: NormalizedResponsibility, b: NormalizedResponsibility, sourceText?: string,
 ): ConflictRecord | null {
   if (a.id === b.id) return null;
+  if (!a.evidence || !b.evidence) return null;
+  if (sourceText && (!isEvidenceValid(sourceText, a.evidence) || !isEvidenceValid(sourceText, b.evidence))) return null;
   // Only explicitly confirmed obligations with a named owner qualify.
   if (a.status !== 'confirmed' || b.status !== 'confirmed') return null;
   if (!a.owner || !b.owner || a.owner === b.owner) return null;
@@ -371,12 +412,12 @@ function responsibilityPair(
   const sideA = {
     requirementId: `responsibility:${a.id}`,
     text: `${a.text} — ${a.responsibility.owner}`,
-    evidence: sourceText && a.evidence && isEvidenceValid(sourceText, a.evidence) ? a.evidence : undefined,
+    evidence: a.evidence && (!sourceText || isEvidenceValid(sourceText, a.evidence)) ? a.evidence : undefined,
   };
   const sideB = {
     requirementId: `responsibility:${b.id}`,
     text: `${b.text} — ${b.responsibility.owner}`,
-    evidence: sourceText && b.evidence && isEvidenceValid(sourceText, b.evidence) ? b.evidence : undefined,
+    evidence: b.evidence && (!sourceText || isEvidenceValid(sourceText, b.evidence)) ? b.evidence : undefined,
   };
   return {
     id,
@@ -412,7 +453,10 @@ export function detectConflicts(
   /* Extracted requirements plus signal-bearing statements from the raw
    * message (the extractor keeps one requirement per category, so the second
    * figure of a contradiction lives in the text itself). */
-  const statements = sourceText ? statementRequirements(sourceText, requirements) : [];
+  const sourceRequirements = sourceText
+    ? requirements.map(requirement => bindEvidenceToSource(requirement, sourceText))
+    : requirements;
+  const statements = sourceText ? statementRequirements(sourceText, sourceRequirements) : [];
 
   /* The sentence a requirement came from carries the qualifiers that turn a
      printed figure into a limit (“the maximum budget is ₹45,000”). Numbers are
@@ -431,7 +475,7 @@ export function detectConflicts(
     if (!sourceText || !evidence || !isEvidenceValid(sourceText, evidence)) return undefined;
     return sentenceAround(evidence.start, evidence.end);
   };
-  const norms = [...requirements, ...statements]
+  const norms = [...sourceRequirements, ...statements]
     .map((req) => normalizeRequirement(req, contextOf(req)));
   const eligible = norms.filter((n) => ELIGIBLE.includes(n.disposition));
   const statementIds = new Set(statements.map((st) => st.id));
@@ -551,6 +595,7 @@ export function mergeConflictRecords(
         ...match,
         status: old.status,
         note: old.note,
+        resolution: old.resolution,
         history: old.history,
         detectedAt: old.detectedAt,
       });

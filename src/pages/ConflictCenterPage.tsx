@@ -151,10 +151,10 @@ export default function ConflictCenterPage({
           <>
             <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Which statement stands?</p>
             <p className="mt-1 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-              The other statement is removed from the accepted requirements; the brief, the checklist and readiness are recalculated.
+              The other statement is saved and removed from accepted requirements; the brief, checklist and readiness are recalculated. Reopen restores the saved statement before another decision.
             </p>
             <div className="mt-2 grid gap-2">
-              {([['first', `A — “${conflict.first.text}”`], ['second', `B — “${conflict.second.text}”`], ['both', 'Both statements stand (no requirement is removed)']] as const).map(([value, label]) => (
+              {([['first', `A — “${conflict.first.text}”`], ['second', `B — “${conflict.second.text}”`], ['both', conflict.certainty === 'confirmed' ? 'Keep both (conflict remains open for clarification)' : 'Both statements stand (no requirement is removed)']] as const).map(([value, label]) => (
                 <label key={value} className="flex items-start gap-2 rounded border px-2 py-1.5 text-xs"
                   style={{ borderColor: panel.choice === value ? 'var(--brand)' : 'var(--line)', background: 'var(--bg)' }}>
                   <input type="radio" name={`choice-${conflict.id}`} checked={panel.choice === value}
@@ -303,6 +303,11 @@ export default function ConflictCenterPage({
                 {conflict.history.map((event, i) => (
                   <li key={i}>
                     {new Date(event.at).toLocaleString()} → <strong>{event.status}</strong>
+                    {event.choice ? ` · kept ${event.choice === 'first' ? 'A' : event.choice === 'second' ? 'B' : 'both'}` : ''}
+                    {event.restored ? ' · rejected statement restored' : ''}
+                    {event.snapshotId
+                      ? ` · v${project.snapshots?.find(snapshot => snapshot.id === event.snapshotId)?.version ?? event.snapshotId}`
+                      : ''}
                     {event.note ? ` — ${event.note}` : ''}
                   </li>
                 ))}

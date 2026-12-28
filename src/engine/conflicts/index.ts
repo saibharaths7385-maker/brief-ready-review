@@ -20,10 +20,14 @@ export type {
 } from './normalize';
 export {
   applyConflictResolution,
+  restoreConflictResolution,
+  replayConflictResolutions,
   conflictSides,
   parseConflictChoice,
 } from './resolution';
 export type {
   ConflictChoice,
   ConflictResolutionResult,
+  ConflictRestorationResult,
+  ReplayedConflictResolutions,
 } from './resolution';

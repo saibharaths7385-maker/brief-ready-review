@@ -1,7 +1,9 @@
-> **Status (2026-12-22):** these commitments are implemented on branch
-> `round3-development`. See [`round3-implementation.md`](round3-implementation.md)
-> for what was built and [`round3-limitations.md`](round3-limitations.md) for the
-> honest boundaries. The text below is the original commitment.
+> **Status (2026-12-29):** all three commitments are implemented on `main`.
+> Current verification is recorded in [`round3-test-report.md`](round3-test-report.md);
+> implementation details and honest boundaries are in
+> [`round3-implementation.md`](round3-implementation.md) and
+> [`round3-limitations.md`](round3-limitations.md). The text below is the original
+> commitment.
 
 # Round 3 enhancements — commitments (now implemented)
 

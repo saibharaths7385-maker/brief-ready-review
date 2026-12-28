@@ -9,8 +9,15 @@ import type { ConflictRecord, Evidence, Requirement, Responsibility } from '../s
 let seq = 0;
 function req(partial: Partial<Requirement> & { text: string }): Requirement {
   seq += 1;
+  const id = partial.id ?? `req-${seq}`;
+  const evidence = partial.evidence ?? {
+    quote: partial.text,
+    start: 0,
+    end: partial.text.length,
+    sourceRef: `test:${id}`,
+  };
   return {
-    id: partial.id ?? `req-${seq}`,
+    id,
     category: partial.category ?? 'features',
     status: partial.status ?? 'confirmed',
     explanation: partial.explanation ?? 'Stated in the request.',
@@ -18,6 +25,7 @@ function req(partial: Partial<Requirement> & { text: string }): Requirement {
     conditional: partial.conditional ?? false,
     source: 'client',
     ...partial,
+    evidence,
   } as Requirement;
 }
 
@@ -207,8 +215,8 @@ describe('Requirement Conflict Intelligence', () => {
   it('detects a responsibility conflict when the same action has two owners', () => {
     const src = 'Marketing must approve all website content. Legal must approve all website content.';
     const resp: Responsibility[] = [
-      { id: 'res-1', task: 'approve all website content', owner: 'Marketing', status: 'confirmed' },
-      { id: 'res-2', task: 'approve all website content', owner: 'Legal', status: 'confirmed' },
+      { id: 'res-1', task: 'approve all website content', owner: 'Marketing', status: 'confirmed', evidence: ev(src, 'Marketing must approve all website content.') },
+      { id: 'res-2', task: 'approve all website content', owner: 'Legal', status: 'confirmed', evidence: ev(src, 'Legal must approve all website content.') },
     ];
     const out = detectConflicts([], resp, src);
     expect(out).toHaveLength(1);

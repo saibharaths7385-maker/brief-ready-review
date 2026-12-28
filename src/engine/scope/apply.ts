@@ -46,6 +46,19 @@ function matchesChange(r: Requirement, change: ScopeChange): boolean {
   return a.length > 0 && b.length > 0 && tokenOverlap(a, b) >= 0.8;
 }
 
+function matchingRequirements(requirements: Requirement[], change: ScopeChange): Requirement[] {
+  const byStableKey = requirements.filter((r) => stableRequirementKey(r) === change.stableKey);
+  if (byStableKey.length) return byStableKey;
+
+  const before = change.before?.text?.trim();
+  const byCategoryAndText = before
+    ? requirements.filter((r) => r.category === change.category && r.text.trim() === before)
+    : [];
+  if (byCategoryAndText.length) return byCategoryAndText;
+
+  return requirements.filter((r) => matchesChange(r, change));
+}
+
 export function applyAcceptedChange(analysis: Analysis, change: ScopeChange): ApplyScopeChangeResult {
   const requirements = (analysis.requirements ?? []).map((r) => ({ ...r }));
   const refuse = (reason: string): ApplyScopeChangeResult => ({
@@ -62,7 +75,7 @@ export function applyAcceptedChange(analysis: Analysis, change: ScopeChange): Ap
   }
 
   const text = change.after?.text?.trim() ?? '';
-  const matches = requirements.filter((r) => matchesChange(r, change));
+  const matches = matchingRequirements(requirements, change);
 
   if (change.kind === 'added') {
     if (!text) return refuse('The change carries no new wording — nothing to apply.');

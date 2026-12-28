@@ -2,6 +2,7 @@ import type { ConditionKind, Requirement, RequirementCategory, RequirementStatus
 import {
   classifyRequirementStatus, hasApprovalLanguage, hasConditionalLanguage, hasOperationalLanguage,
   hasOptionalLanguage, hasProposedLanguage, hasDeferredLanguage, hasUndecidedLanguage, conditionClause,
+  hasNumericActionTrigger, isMeasurablePerformanceRequirement, isNonNegatingLimit,
 } from '../classification';
 import { makeEvidence, isEvidenceSemanticSupport } from '../evidence';
 import { makeId } from '../../utils/id';
@@ -86,7 +87,8 @@ function addRequirement(
   /* Module 3: operational conditions and approval gates are distinguished. */
   const approval = hasApprovalLanguage(clause.text);
   const operational = hasOperationalLanguage(clause.text);
-  const conditional = hasConditionalLanguage(clause.text) || approval || operational;
+  const numericTrigger = hasNumericActionTrigger(clause.text);
+  const conditional = hasConditionalLanguage(clause.text) || approval || operational || numericTrigger;
   const requirement: Requirement = {
     id: makeId('req'),
     text: cleanText,
@@ -263,7 +265,7 @@ const PAYMENT_METHOD = /\b(?:cash on delivery|COD|credit card|debit card|UPI|ban
 
 function applyCommercial(output: Requirement[], original: string, sourceRef: string, clause: Clause, futureFired: boolean): void {
   const text = clause.text;
-  if (NEGATION_PATTERN.test(text) || EPISTEMIC_PATTERN.test(text)) return;
+  if ((NEGATION_PATTERN.test(text) && !isNonNegatingLimit(text)) || EPISTEMIC_PATTERN.test(text)) return;
 
   const pay = text.match(PAYMENT_METHOD);
   if (pay && !futureFired) {
@@ -281,6 +283,11 @@ function applyCommercial(output: Requirement[], original: string, sourceRef: str
     addRequirement(output, original, clause, 'commercial', text, sourceRef,
       'An item is stated as included in the budget — recorded as a commercial term, not as a standalone feature.');
     return;
+  }
+  const budgetInclusion = text.match(/\b(?:including|inclusive of|covering|plus)\s+(?:the\s+)?(hosting|domain(?: name)?|maintenance|support|tax(?:es)?)\b/i);
+  if (budgetInclusion && moneyPattern.test(text)) {
+    addRequirement(output, original, clause, 'commercial', budgetInclusion[1], sourceRef,
+      'A named service or charge is included alongside the budget figure; it is a commercial inclusion, not a feature.');
   }
 
   if (/\b(?:GST|VAT|sales tax|service tax|taxes?|tax[- ](?:inclusive|exclusive)|incl(?:uded)?\.? tax|plus tax)\b/i.test(text)) {
@@ -334,21 +341,6 @@ function recurringNear(text: string, moneyPhrase?: string): string | undefined {
 
 /** Epistemic markers express *undecidedness*, not exclusion and not confirmation. */
 const EPISTEMIC_PATTERN = /\b(?:not decided|not sure|undecided|no idea|haven't decided|hasn't decided|not known|yet to decide|unclear|tbd)\b/i;
-
-/**
- * A negation word inside a *limit* phrase ("no more than ₹20,000", "no later than
- * June") bounds a positive commitment; it does not rule anything out. Before this
- * guard, "Spend no more than ₹20,000 on the website" produced a budget AND an
- * exclusion carrying the same words, so the ceiling appeared twice — once as an
- * approved figure and once as something the client had forbidden.
- */
-const LIMIT_PHRASE = /\b(?:no more than|not more than|no less than|no later than|no fewer than|no earlier than|do not exceed|does not exceed|not exceed|not exceeding|nothing more than)\b/gi;
-
-function isNonNegatingLimit(text: string): boolean {
-  if (!NEGATION_PATTERN.test(text)) return false;
-  const stripped = text.replace(LIMIT_PHRASE, ' ');
-  return !NEGATION_PATTERN.test(stripped);
-}
 
 /**
  * A sentence fragment that only qualifies the previous statement ("…, but not
@@ -473,14 +465,17 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
       }
     }
 
-    if (/\b(?:target audience|target users|intended for|used by|for (?:[\w-]+\s+){0,2}(?:students|teachers|customers|clients|employees|patients|designers|developers|small businesses|startups|restaurant guests|parents|children|admins|administrators))\b/i.test(text)) {
-      addRequirement(output, original, clause, 'audience', text, sourceRef,
+    const audienceRole = /\b(?:customers?|clients?|patients?|users?|members?|visitors?|staff|students?|college students?|people|guests?|applicants?|candidates?|parents?|owners?|admins?|administrators?|teachers?|employees?)\b/i.test(text);
+    const audienceActivity = /\b(?:target audience|target users|intended for|designed for|used by|for (?:[\w-]+\s+){0,3}(?:students|teachers|customers|clients|employees|patients|designers|developers|small businesses|startups|restaurant guests|parents|children|admins|administrators)|(?:customers?|clients?|patients?|users?|members?|visitors?|staff|students?|college students?|admins?|administrators?)\s+(?:will|can|may|must|should|use|browse|manage|book|order|buy|view|access|register|schedule))\b/i.test(text);
+    if (audienceActivity || (audienceRole && /\b(?:audience|user group|target group)\b/i.test(text))) {
+      const audienceText = text.match(/\b(?:college students?|small businesses|restaurant guests|customers?|clients?|patients?|users?|members?|visitors?|staff|students?|people|guests?|applicants?|candidates?|parents?|owners?|admins?|administrators?|teachers?|employees?)\b/i)?.[0] ?? text;
+      addRequirement(output, original, clause, 'audience', audienceText, sourceRef,
         'The source identifies an audience or user group.');
     }
 
-    if (/\b(?:iOS|Android|web browser|desktop|mobile web|cross[- ]platform|platform:|phones?|smartphones?|tablets?|mobile devices?|ipads?)\b/i.test(text)) {
+    if (/\b(?:website|web\s+site|web platform|web application|web app|iOS|Android|web browser|Chrome|Safari|Firefox|Edge|desktop|mobile web|cross[- ]platform|platform:|phones?|smartphones?|tablets?|mobile devices?|ipads?)\b/i.test(text)) {
       addRequirement(output, original, clause, 'platform', text, sourceRef,
-        'The source names a platform or device target.');
+        'The source names a platform or device target; a website alone does not imply a browser or device requirement.');
     }
 
     if (/\b(?:acceptance criteria\b|acceptance\s*:|done when\b|considered complete when\b|must pass\b|success criteria\b)/i.test(text)) {
@@ -526,7 +521,7 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
         'A design preference is stated; qualitative design terms may remain unclear.');
     }
 
-    if (/\b(?:secure|security|fast|quick|performance|scalable|accessible|accessibility|responsive|reliable|user[- ]friendly|simple|intuitive|easy to use|available 24\/7)\b/i.test(text)) {
+    if (/\b(?:secure|security|fast|quick|performance|scalable|accessible|accessibility|responsive|reliable|user[- ]friendly|simple|intuitive|easy to use|available 24\/7)\b/i.test(text) || isMeasurablePerformanceRequirement(text)) {
       addRequirement(output, original, clause, 'nonfunctional', text, sourceRef,
         'A quality attribute is mentioned; vague quality words are not treated as measurable specifications.');
     }
@@ -541,7 +536,8 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
       const head = text.slice(0, listIntroMatch.index).trim().replace(/[,.]+$/, '');
       const headObject = head.match(/\b(?:a|an|the)?\s*([\w-]+(?:\s+[\w-]+)?)\s*$/i)?.[1] ?? '';
       const headIsRequest = /\b(?:needs?|requires?|must|should|wants?|includes?|provide|add)\b/i.test(head);
-      if (headIsRequest && head.length <= 120 && head.split(/\s+/).length >= 2) {
+      if (headIsRequest && !/\b(?:budget|cost|price|quote|estimate|investment|fee)\b/i.test(head)
+          && head.length <= 120 && head.split(/\s+/).length >= 2) {
         addRequirement(output, original, clause, /\b(?:pages?|screens?|homepage|landing)\b/i.test(headObject) ? 'pages' : 'features', head, sourceRef,
           'The head of an explicit list states the capability the list describes; the original clause is retained as evidence.');
       }
@@ -580,8 +576,8 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
         const capClause: Clause = rel >= 0
           ? { text: text.slice(rel, rel + part.length), start: clause.start + rel, end: clause.start + rel + part.length }
           : clause;
-        addRequirement(output, original, capClause, 'features', part, sourceRef,
-          'A named user capability is stated ("customers can …"); recorded as a feature of the product.');
+        addRequirement(output, original, capClause, 'functional', part, sourceRef,
+          'A user action or capability is explicitly stated in the source.');
       }
     }
 
@@ -666,11 +662,19 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
       }
     }
 
+    if (hasNumericActionTrigger(text)) {
+      addRequirement(output, original, clause, 'functional', text, sourceRef,
+        'A numeric threshold paired with an alerting action defines measurable system behaviour.',
+        undefined, recurring ? { recurring } : undefined);
+    }
+
     const hasExplicitAction = /\b(?:must|should|needs? to|has to|allows?|enables?|supports?|displays?|shows?|tracks?|saves?|sends?|uploads?|search(?:es)?|filters?|exports?|books?|schedules?|manages?|see|browse|order|choose|compare|download|request|buy|redeem|earn|view)\b/i.test(text);
     const qualityish = /\b(?:professional|modern|attractive|beautiful|minimal|stylish|look and feel|visual|easy|affordable|user[- ]friendly|intuitive|simple|fast|secure|scalable|quick)\b/i.test(text);
     const concrete = /\b(?:allows?|enables?|support(?:s)?|displays?|shows?|tracks?|saves?|sends?|uploads?|search(?:es)?|filters?|exports?|books?|schedules?|manages?|integrat(?:e|es)|connects?|parses?|extracts?|renders?|validates?|authenticat(?:e|es)|handles?|stores?|queries|generates?|answers?|publish(?:es)?)\b/i.test(text);
     const goalStatement = makeObject || needNoun;
-    if (!listItemsToKeep.length && hasExplicitAction && !(qualityish && !concrete) && !goalStatement &&
+    if (!listItemsToKeep.length && hasExplicitAction && !capability && !(qualityish && !concrete) && !goalStatement &&
+        !isMeasurablePerformanceRequirement(text) && !hasNumericActionTrigger(text) &&
+        !(moneyPattern.test(text) && /\b(?:budget|cost|price|quote|estimate|investment|fee)\b/i.test(text)) &&
         !/\b(?:budget|deadline|acceptance|source code|deliverable)\b/i.test(text)) {
       addRequirement(output, original, clause, 'functional', text, sourceRef,
         'An explicit functional action is stated in the source clause.',

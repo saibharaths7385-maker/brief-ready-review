@@ -324,6 +324,19 @@ export interface ConflictStatusEvent {
   at: string;
   status: ConflictReviewStatus;
   note?: string;
+  choice?: 'first' | 'second' | 'both';
+  snapshotId?: string;
+  restored?: boolean;
+}
+export interface ConflictResolutionState {
+  choice: 'first' | 'second' | 'both';
+  at: string;
+  /** Full removed records are retained so reopening can restore them exactly. */
+  removedRequirements: Requirement[];
+  removedResponsibilities: Responsibility[];
+  snapshotId?: string;
+  restoredAt?: string;
+  restoredAtSnapshotId?: string;
 }
 export interface ConflictRecord {
   /** Deterministic id (type + both texts) so review states survive re-analysis. */
@@ -338,6 +351,7 @@ export interface ConflictRecord {
   question: string;
   status: ConflictReviewStatus;
   note?: string;
+  resolution?: ConflictResolutionState;
   history: ConflictStatusEvent[];
   detectedAt: string;
 }

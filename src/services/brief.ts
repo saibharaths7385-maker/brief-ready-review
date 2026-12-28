@@ -140,7 +140,7 @@ export function taskContentHash(title: string, verificationCondition: string, de
 export function createChecklist(analysis: Analysis): ChecklistItem[] {
   return analysis.requirements
     .filter(r => r.source === 'client' && r.status === 'confirmed' && !r.optional &&
-      ['features', 'pages', 'functional', 'deliverables', 'acceptance'].includes(r.category))
+      ['features', 'pages', 'functional', 'nonfunctional', 'deliverables', 'acceptance'].includes(r.category))
     .map(r => {
       if (r.conditional) {
         return {

@@ -1,5 +1,37 @@
 import type { Requirement, RequirementCategory, RequirementDisposition, RequirementStatus } from '../../types';
 
+const NON_NEGATING_LIMIT = /(?:\b(?:no more than|not more than|no less than|not less than|no later than|not later than|no fewer than|not fewer than|no earlier than|not earlier than|do not exceed|does not exceed|did not exceed|must not exceed|shall not exceed|cannot exceed|not exceed|not exceeding|nothing more than|not to exceed|no greater than|not greater than|at most)\b|से\s+(?:ज्यादा|अधिक|ऊपर)\s+नहीं(?:\s+(?:होना\s+चाहिए|होना|है|चाहिए))?|(?:ನಿಗದಿತ\s+ಮಿತಿಯನ್ನು\s+ಮೀರಬಾರದು|ಮೀರಬಾರದು|ಗಿಂತ\s+ಹೆಚ್ಚು\s+ಇರಬಾರದು|ಗಿಂತ\s+ಹೆಚ್ಚಾಗಬಾರದು)|(?:पेक्षा\s+(?:जास्त|अधिक)\s+नाही|किमान\s+नाही)|(?:కంటే\s+(?:ఎక్కువ|తక్కువ)\s+కాదు|మించకూడదు|దాటకూడదు)|(?:விட\s+(?:அதிகமாக|குறைவாக)\s+இல்லை|மீறக்கூடாது|அதிகமாகக்\s+கூடாது)|(?:കവിഞ്ഞ്\s+പോകരുത്|കൂടുതൽ\s+പാടില്ല|മീറ്റരുത്)|(?:এর\s+(?:বেশি|কম)\s+নয়|ছাড়িয়ে\s+যাবে\s+না)|(?:થી\s+(?:વધારે|ઓછું)\s+નહીં|વટાવવો\s+નહીં)|(?:لا\s+(?:يتجاوز|يزيد\s+عن|يقل\s+عن))|(?:no\s+debe\s+superar|ne\s+doit\s+pas\s+dépasser|nicht\s+überschreiten))/giu;
+const NEGATION_WORD = /(?:\b(?:not|never|no|without|excluding|exclude|must not|do not|don't|cannot|can't|instead of|rather than)\b|नहीं|मत|बिना|ಮಾಡಬಾರದು|ಬಾರದು|ಬೇಡ|ಇಲ್ಲ|नाही|नको|కాదు|వద్దు|లేదు|இல்லை|வேண்டாம்|അല്ല|വേണ്ട|নয়|নেই|નહીં|નથી|لا|no\s+debe|ne\s+pas|nicht)/iu;
+
+/** Negation inside an upper/lower bound limits the requirement; it does not exclude it. */
+export function isNonNegatingLimit(text: string): boolean {
+  if (!NEGATION_WORD.test(text)) return false;
+  return !NEGATION_WORD.test(text.replace(NON_NEGATING_LIMIT, ' '));
+}
+
+const PERF_VALUE = String.raw`(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)`;
+const PERF_UNIT = String.raw`(?:ms|msec|milliseconds?|secs?|seconds?)`;
+const PERFORMANCE_LIMIT = new RegExp(
+  String.raw`(?:\b(?:load|loading|page load|response time|render(?:ing)? time|latency)\b[^.!?;]{0,90}\b(?:within|under|below|less than|at most|no more than|not exceed|not to exceed)\s*${PERF_VALUE}\s*${PERF_UNIT}\b`
+  + String.raw`|\b(?:within|under|below|less than|at most|no more than)\s*${PERF_VALUE}\s*${PERF_UNIT}\b[^.!?;]{0,90}\b(?:load|loading|page|response|render|latency)\b)`,
+  'i',
+);
+
+/** A numeric threshold paired with an alerting/notification action is a behaviour, not an objective. */
+const NUMERIC_TRIGGER = new RegExp(
+  String.raw`(?:\b(?:below|under|less than|fewer than|at most|at least|above|over|more than|exceeds?|drops? below|falls? below)\s*\d+(?:[.,]\d+)?\s*%?|\d+(?:[.,]\d+)?\s*%?\s*(?:percent\s*)?(?:से\s*(?:कम|ज्यादा|अधिक)|से\s+कम\s+होने\s+पर|पेक्षा\s*(?:कमी|जास्त)|ಕ್ಕಿಂತ\s*(?:ಕಡಿಮೆ|ಹೆಚ್ಚು)|ಕ್ಕಿಂತ\s*ಕಡಿಮೆಯಾದಾಗ|కంటే\s*(?:తక్కువ|ఎక్కువ)|விட\s*(?:குறைவு|அதிகம்)|ൽ\s*(?:താഴെ|കുറവ്)|এর\s*(?:কম|বেশি)|કરતાં\s*(?:ઓછું|વધુ)|أقل\s+من|أكثر\s+من|menos\s+de|más\s+de|moins\s+de|plus\s+de|unter|über))`
+  + String.raw`[\p{L}\p{M}\p{N}\s,.;!?%-]{0,80}(?:\b(?:alert|notification|notify|send|message|email|remind|trigger)\b|सूचना|अलर्ट|चेतावनी|ಅಧಿಸೂಚನೆ|ಸೂಚನೆ|ಎಚ್ಚರಿಕೆ|సూచన|హెచ్చరిక|அறிவிப்பு|எச்சரிக்கை|അറിയിപ്പ്|সতর্কতা|સૂચના|تنبيه|alerta|avis|Warnung)`,
+  'iu',
+);
+
+export function isMeasurablePerformanceRequirement(text: string): boolean {
+  return PERFORMANCE_LIMIT.test(text);
+}
+
+export function hasNumericActionTrigger(text: string): boolean {
+  return NUMERIC_TRIGGER.test(text);
+}
+
 export function classifyRequirementStatus(
   category: RequirementCategory,
   text: string

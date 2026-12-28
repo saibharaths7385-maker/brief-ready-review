@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T20:34:35.734Z",
+  "generatedAt": "2026-12-28T21:50:38.459Z",
   "corpusSize": 520,
   "perLanguage": {
     "en": {
@@ -45,7 +45,7 @@
         },
         "scopeCaptureRate": 0.5,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 6.03
+        "averageRequirements": 8.03
       },
       "unseen": {
         "items": 10,
@@ -78,18 +78,18 @@
         "evidenceOffsetsExact": 1,
         "deadlineAccuracy": 1,
         "conflict": {
-          "precision": 1,
+          "precision": 0.5,
           "recall": 1,
-          "f1": 1,
+          "f1": 0.6666666666666666,
           "counts": {
             "tp": 1,
-            "fp": 0,
+            "fp": 1,
             "fn": 0
           }
         },
         "scopeCaptureRate": 0.6667,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5
+        "averageRequirements": 6.6
       },
       "all": {
         "items": 40,
@@ -122,18 +122,18 @@
         "evidenceOffsetsExact": 1,
         "deadlineAccuracy": 1,
         "conflict": {
-          "precision": 1,
+          "precision": 0.875,
           "recall": 1,
-          "f1": 1,
+          "f1": 0.9333333333333333,
           "counts": {
             "tp": 7,
-            "fp": 0,
+            "fp": 1,
             "fn": 0
           }
         },
         "scopeCaptureRate": 0.5556,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.78
+        "averageRequirements": 7.67
       }
     },
     "hi": {
@@ -179,7 +179,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5.63
       },
       "unseen": {
         "items": 10,
@@ -223,7 +223,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.3
+        "averageRequirements": 4.8
       },
       "all": {
         "items": 40,
@@ -267,7 +267,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.75
+        "averageRequirements": 5.42
       }
     },
     "kn": {
@@ -313,7 +313,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5.63
       },
       "unseen": {
         "items": 10,
@@ -357,7 +357,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.3
+        "averageRequirements": 4.8
       },
       "all": {
         "items": 40,
@@ -401,7 +401,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.75
+        "averageRequirements": 5.42
       }
     },
     "ta": {
@@ -447,7 +447,7 @@
         },
         "scopeCaptureRate": 0.5,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.8
+        "averageRequirements": 5.4
       },
       "unseen": {
         "items": 10,
@@ -491,7 +491,7 @@
         },
         "scopeCaptureRate": 0.6667,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.2
+        "averageRequirements": 4.6
       },
       "all": {
         "items": 40,
@@ -535,7 +535,7 @@
         },
         "scopeCaptureRate": 0.5556,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.65
+        "averageRequirements": 5.2
       }
     },
     "te": {
@@ -581,7 +581,7 @@
         },
         "scopeCaptureRate": 0.5,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.8
+        "averageRequirements": 4.93
       },
       "unseen": {
         "items": 10,
@@ -625,7 +625,7 @@
         },
         "scopeCaptureRate": 0.6667,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.2
+        "averageRequirements": 4.3
       },
       "all": {
         "items": 40,
@@ -669,7 +669,7 @@
         },
         "scopeCaptureRate": 0.5556,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.65
+        "averageRequirements": 4.78
       }
     },
     "ml": {
@@ -715,7 +715,7 @@
         },
         "scopeCaptureRate": 0.5,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.8
+        "averageRequirements": 5.4
       },
       "unseen": {
         "items": 10,
@@ -759,7 +759,7 @@
         },
         "scopeCaptureRate": 0.6667,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.2
+        "averageRequirements": 4.6
       },
       "all": {
         "items": 40,
@@ -803,7 +803,7 @@
         },
         "scopeCaptureRate": 0.5556,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.65
+        "averageRequirements": 5.2
       }
     },
     "mr": {
@@ -849,7 +849,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5.5
       },
       "unseen": {
         "items": 10,
@@ -893,7 +893,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.3
+        "averageRequirements": 4.7
       },
       "all": {
         "items": 40,
@@ -937,7 +937,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.75
+        "averageRequirements": 5.3
       }
     },
     "bn": {
@@ -983,7 +983,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 6.63
       },
       "unseen": {
         "items": 10,
@@ -1027,7 +1027,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.3
+        "averageRequirements": 5.9
       },
       "all": {
         "items": 40,
@@ -1071,7 +1071,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.75
+        "averageRequirements": 6.45
       }
     },
     "gu": {
@@ -1117,7 +1117,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 6.63
       },
       "unseen": {
         "items": 10,
@@ -1161,7 +1161,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.3
+        "averageRequirements": 5.9
       },
       "all": {
         "items": 40,
@@ -1205,7 +1205,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.75
+        "averageRequirements": 6.45
       }
     },
     "ar": {
@@ -1251,7 +1251,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5.03
       },
       "unseen": {
         "items": 10,
@@ -1295,7 +1295,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.3
+        "averageRequirements": 4.4
       },
       "all": {
         "items": 40,
@@ -1339,7 +1339,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.75
+        "averageRequirements": 4.88
       }
     },
     "es": {
@@ -1385,7 +1385,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.7
+        "averageRequirements": 5.83
       },
       "unseen": {
         "items": 10,
@@ -1429,7 +1429,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5
       },
       "all": {
         "items": 40,
@@ -1473,7 +1473,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.5
+        "averageRequirements": 5.63
       }
     },
     "fr": {
@@ -1519,7 +1519,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.7
+        "averageRequirements": 5.83
       },
       "unseen": {
         "items": 10,
@@ -1563,7 +1563,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5
       },
       "all": {
         "items": 40,
@@ -1607,7 +1607,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.5
+        "averageRequirements": 5.63
       }
     },
     "de": {
@@ -1653,7 +1653,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.7
+        "averageRequirements": 6.23
       },
       "unseen": {
         "items": 10,
@@ -1697,7 +1697,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 4.9
+        "averageRequirements": 5.2
       },
       "all": {
         "items": 40,
@@ -1741,7 +1741,7 @@
         },
         "scopeCaptureRate": 1,
         "evidenceFaithfulness": 1,
-        "averageRequirements": 5.5
+        "averageRequirements": 5.97
       }
     }
   },
@@ -1788,7 +1788,7 @@
       },
       "scopeCaptureRate": 0.8462,
       "evidenceFaithfulness": 1,
-      "averageRequirements": 5.15
+      "averageRequirements": 5.9
     },
     "unseen": {
       "items": 130,
@@ -1821,18 +1821,18 @@
       "evidenceOffsetsExact": 1,
       "deadlineAccuracy": 1,
       "conflict": {
-        "precision": 0.8666666666666667,
+        "precision": 0.8125,
         "recall": 1,
-        "f1": 0.9285714285714286,
+        "f1": 0.896551724137931,
         "counts": {
           "tp": 13,
-          "fp": 2,
+          "fp": 3,
           "fn": 0
         }
       },
       "scopeCaptureRate": 0.8974,
       "evidenceFaithfulness": 1,
-      "averageRequirements": 4.47
+      "averageRequirements": 5.06
     },
     "all": {
       "items": 520,
@@ -1865,18 +1865,18 @@
       "evidenceOffsetsExact": 1,
       "deadlineAccuracy": 1,
       "conflict": {
-        "precision": 0.883495145631068,
+        "precision": 0.875,
         "recall": 1,
-        "f1": 0.9381443298969072,
+        "f1": 0.9333333333333333,
         "counts": {
           "tp": 91,
-          "fp": 12,
+          "fp": 13,
           "fn": 0
         }
       },
       "scopeCaptureRate": 0.8632,
       "evidenceFaithfulness": 1,
-      "averageRequirements": 4.98
+      "averageRequirements": 5.69
     }
   }
 }

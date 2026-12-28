@@ -55,7 +55,7 @@ export const de: LocaleRules = {
     { re: /geschwindigkeit|ladezeit|antwortzeit/i, category: 'nonfunctional' },
     { re: /integration|schnittstelle|anbindung/i, category: 'integrations' }
   ],
-  audience: /(?:für|für die|für den)\s+(?:studenten|schüler|benutzer|kunden|lehrer)/i,
+  audience: /(?:für|für die|für den)\s+(?:studenten|schüler|studierende|universitätsstudenten|benutzer|kunden|patienten|administratoren|lehrer)|(?:studenten|kunden|patienten|administratoren)[^.]*\b(?:nutzen|können|verwalten|buchen)\b/i,
   objective: /ziel|zweck|absicht/i,
   constraints: /nur|ausschließlich|begrenzt|verpflichtend|beschränkt|verboten/i,
   negation: /\bnicht\b|\bkein(e|en|er|em|es)?\b|\bohne\b|\bniemals\b|enthält nicht|ausschließen|entfernen|streichen/i,

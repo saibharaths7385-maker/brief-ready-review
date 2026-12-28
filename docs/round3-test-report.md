@@ -1,8 +1,49 @@
 # Round 3 — Test Report
 
-All figures below are **observed outputs** of the commands shown, executed on
-2026-12-22 in this workspace. Nothing is estimated or copied from a previous run
-without being re-run.
+## Current release verification — 2026-12-29
+
+These are the latest observed results for the current BriefReady source checkout.
+They supersede the historical run counts and branch/deployment notes further below.
+
+| Check | Observed result |
+|---|---|
+| `NODE_OPTIONS=--no-experimental-webstorage npm.cmd test` | **956 / 956 passed** (57 files) |
+| `npm.cmd run build` | **Passed** — includes `tsc --noEmit` and the Vite production build |
+| `npm.cmd run test:e2e` | **47 / 47 passed** in Playwright + Chromium |
+| Multilingual benchmark | 520 requests across 13 languages; budget precision **77.4%**, recall **100%**, feature recall **100%**, conflict F1 **93.3%**, evidence faithfulness/offsets **100%**. Full per-language results: [`../evaluation/results.md`](../evaluation/results.md). |
+| Independent corpus | **98 / 100 fully correct**; conflict judgement **97.1%**; zero false confirmations and fabricated requirements. Two diagnosed divergences: [`../evaluation/independent-results.md`](../evaluation/independent-results.md). |
+| Focused unseen cases | **13 / 13 passed**; exact evidence offsets verified. |
+
+The score is an information-completeness measure, not a probability of success.
+The benchmark figures describe these fixed corpora and are not guarantees for
+arbitrary client language. E2E microphone permission/recognition behavior uses
+simulated browser APIs; no physical microphone or external speech service was
+validated. PDF output is the browser print-to-PDF path; renderer-specific glyph
+shaping and physical printer behavior were not independently tested.
+
+### Round 3 promises and delivered behavior
+
+| Promise | Implemented behavior |
+|---|---|
+| Requirement Conflict Intelligence | Source-backed conflict evidence, certainty/severity and clarification, stable conflict identity, reviewed resolution/reopen history, and recalculation of accepted and derived project state. |
+| Scope Change Tracker | Persisted version snapshots and reviewable diffs, stable requirement matching, and restore as a new version. |
+| Interactive Clarification Engine | Validated answer records, preview-before-approval proposals, and approved, traceable updates to accepted requirements and derived outputs. |
+
+### Deployment comparison before release push
+
+The latest GitHub `main` commit at this check was `28960161582362a3bdda38e371aba48495af46ea`;
+GitHub reported a successful Vercel deployment status for that commit. The public
+Vercel page referenced `index-CWpe5P7Y.js`, while this modified checkout's local
+production manifest referenced `index-CF3pCtvr.js`. Therefore the public app did
+not yet contain the current unpushed fixes. The final pushed release and public
+bundle must be checked again after deployment.
+
+---
+
+## Historical verification trail
+
+The sections below preserve earlier run records. Their counts, branch names, and
+deployment notes describe those dates only; they are not current release status.
 
 ## 1. Baseline before Round 3 work (commit `11f093f`, branch `main`)
 

@@ -37,6 +37,13 @@ test('home to local analysis workflow, through to export', async ({ page }) => {
   /* Copy flow does not crash. */
   await page.getByRole('button', { name: 'Copy brief' }).click();
 
+  /* The PDF action hands the prepared brief to the browser's print flow. */
+  await page.evaluate(() => {
+    window.print = () => { document.body.dataset.printRequested = 'true'; };
+  });
+  await page.getByRole('button', { name: 'Print / PDF' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'true');
+
   /* Settings: theme toggle and privacy copy render. */
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();

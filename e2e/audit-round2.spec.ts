@@ -192,7 +192,7 @@ test('a vague-detail question shows the original phrase highlighted as evidence'
   expect(['modern', 'user-friendly', 'user friendly']).toContain((marked ?? '').toLowerCase());
 });
 
-test('keeping both statements removes nothing from the accepted state', async ({ page }) => {
+test('keeping both confirmed contradictory statements leaves the conflict unresolved', async ({ page }) => {
   await page.goto('/');
   await page.locator('#home-request').fill(KANNADA_PAYMENT);
   await page.getByRole('button', { name: 'Start analysis' }).click();
@@ -207,13 +207,13 @@ test('keeping both statements removes nothing from the accepted state', async ({
   await cards.first().getByRole('button', { name: 'Resolve' }).click();
   await cards.first().getByTestId('conflict-decision-panel').getByRole('radio').nth(2).check();
   await cards.first().getByTestId('conflict-decision-panel').getByRole('button', { name: 'Apply resolution' }).click();
-  await expect(cards.first().getByText('resolved', { exact: true }).first()).toBeVisible();
+  await expect(cards.first().getByRole('button', { name: 'Resolve' })).toBeVisible();
 
   const after = await storedProject(page);
-  /* Both statements survive, and the decision is historicised. */
+  /* Neither side silently wins, and an impossible "both" choice cannot close the conflict. */
   expect(after.analysis!.requirements.map(r => r.text).sort())
     .toEqual(before.analysis!.requirements.map(r => r.text).sort());
-  expect(after.conflicts![0].status).toBe('resolved');
+  expect(after.conflicts![0].status).toBe('open');
 });
 
 test('P4-01: CSV and HTML exports download with the client’s own script', async ({ page }) => {

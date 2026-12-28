@@ -12,7 +12,7 @@ import { detectLanguage } from '../i18n/detect';
 import { translateOr } from '../i18n';
 import { planExtraction, runExtraction, inputMentionLocale } from './multilingual';
 import { bridgeSpeechReading } from './speech-bridge';
-import { makeId } from '../utils/id';
+import { makeId, makeStableId } from '../utils/id';
 
 const InputSchema = z.string().min(1, 'Paste a client request before analyzing.').max(50000, 'This request is longer than the supported 50,000-character limit.');
 
@@ -95,6 +95,13 @@ export function analyzeRequest(
     ambiguities = merged.ambiguities;
     responsibilities = merged.responsibilities;
     stakeholders = merged.stakeholders;
+  }
+
+  for (const requirement of requirements) {
+    requirement.id = makeStableId(
+      'req',
+      `${sourceRef}|${requirement.category}|${requirement.text.trim().toLowerCase()}`,
+    );
   }
 
   /* ── The reading the voice panel shows is the reading the engine uses ──

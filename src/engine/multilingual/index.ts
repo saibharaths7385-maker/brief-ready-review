@@ -235,6 +235,21 @@ function dedupeMerge(target: Requirement[], incoming: Requirement[]): void {
   const seen = new Set(target.map(r => r.category + '|' + r.text.toLowerCase()));
   for (const r of incoming) {
     const key = r.category + '|' + r.text.toLowerCase();
+    if (r.category === 'technology' && r.excluded) {
+      const existingIndex = target.findIndex(existing =>
+        existing.category === 'technology'
+        && !existing.excluded
+        && existing.text.toLowerCase() === r.text.toLowerCase()
+        && Boolean(existing.evidence && r.evidence
+          && existing.evidence.start < r.evidence.end
+          && r.evidence.start < existing.evidence.end),
+      );
+      if (existingIndex >= 0) {
+        target[existingIndex] = r;
+        seen.add(key);
+        continue;
+      }
+    }
     if (seen.has(key)) continue;
     seen.add(key);
     target.push(r);

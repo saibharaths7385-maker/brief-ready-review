@@ -151,6 +151,18 @@ const ConflictStatusEvent = z.object({
   at: z.string().max(100),
   status: z.enum(['open', 'acknowledged', 'resolved', 'dismissed']),
   note: z.string().max(2000).optional(),
+  choice: z.enum(['first', 'second', 'both']).optional(),
+  snapshotId: z.string().max(200).optional(),
+  restored: z.boolean().optional(),
+});
+const ConflictResolutionState = z.object({
+  choice: z.enum(['first', 'second', 'both']),
+  at: z.string().max(100),
+  removedRequirements: z.array(Requirement).max(1),
+  removedResponsibilities: z.array(Responsibility).max(1),
+  snapshotId: z.string().max(200).optional(),
+  restoredAt: z.string().max(100).optional(),
+  restoredAtSnapshotId: z.string().max(200).optional(),
 });
 const ConflictRecord = z.object({
   id: z.string().max(200),
@@ -161,6 +173,7 @@ const ConflictRecord = z.object({
   explanation: z.string().max(4000), impact: z.string().max(4000), question: z.string().max(4000),
   status: z.enum(['open', 'acknowledged', 'resolved', 'dismissed']),
   note: z.string().max(4000).optional(),
+  resolution: ConflictResolutionState.optional(),
   history: z.array(ConflictStatusEvent).max(100),
   detectedAt: z.string().max(100),
 });

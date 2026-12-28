@@ -1,7 +1,9 @@
 # Round 3 — Implementation
 
-Branch: `round3-development` · Date: 2026-12-22
-Implements the three committed improvements in [`docs/round3.md`](round3.md) end to end.
+Branch: `main` · Updated: 2026-12-29
+Documents the three committed improvements in [`round3.md`](round3.md); current test
+results and limits are in [`round3-test-report.md`](round3-test-report.md) and
+[`round3-limitations.md`](round3-limitations.md).
 
 ---
 
@@ -127,6 +129,6 @@ round-trips through re-import (covered by e2e).
 
 ## 7. What is intentionally not done
 
-See [`round3-limitations.md`](round3-limitations.md). No publishing over the Round 2
-deployment and no competition forms were touched — everything lives on the
-`round3-development` branch for your review.
+See [`round3-limitations.md`](round3-limitations.md) for current boundaries. The
+final source and verification report are maintained on `main`; the public
+deployment must be checked against the pushed release commit.

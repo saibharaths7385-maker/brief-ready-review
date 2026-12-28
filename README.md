@@ -9,25 +9,29 @@ requirements with exact source quotations, ambiguity and missing-information pro
 a documented readiness score, an editable brief, a prioritized clarification
 questionnaire, and a deliverables checklist — all computed offline in the browser.
 
-## Verified status (2026-12-22, Round 3 upgrade pass, branch `round3-development`)
+## Verified status (2026-12-29, Round 3 release candidate, branch `main`)
 
 | Check | Result |
 |---|---|
-| Unit/integration tests (Vitest) | **926 / 926 passed** (56 files) |
-| Voice-only suite | **165 / 165 passed** (15 files) |
-| Browser tests (Playwright + Chromium, run against the built bundle) | **46 / 46 passed** |
-| Multilingual evaluation (520 requests: 30 labelled + 10 held-out per language) | Budget recall **100%**, evidence faithfulness **100%** (all 13 languages), conflict F1 **93.8%**, feature recall **71.0%** — full table and weak spots in [`MULTILINGUAL_EVALUATION_REPORT.md`](MULTILINGUAL_EVALUATION_REPORT.md) |
-| Dev dataset (20 requests, 87 expected requirements) | Precision 1.000 · Recall 1.000 · F1 1.000 · Evidence 1.000 |
-| Unseen dataset (13 post-freeze requests, separate) | 13 / 13 cases · expectation recall 1.000 |
-| Type check (`tsc --noEmit`, strict) | **0 errors** |
-| Production build (`vite build`) | **Passed** — 24 chunks, 864 kB JS (232 kB gzip); all ten pages lazy-loaded |
-| Speech recognition accuracy | **not measured** — 0 recordings, so no figure is claimed ([`VOICE_ACCURACY_REPORT.md`](VOICE_ACCURACY_REPORT.md)) |
-| Deployment | **not claimed** — static build verified, public URL never opened ([`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)) |
+| Unit/integration tests (Vitest) | **956 / 956 passed** (57 files) |
+| Browser tests (Playwright + Chromium) | **47 / 47 passed** |
+| TypeScript check + production build | **Passed** (`npm.cmd run build`) |
+| Multilingual benchmark (520 requests, 13 languages) | Budget precision **77.4%**, recall **100%**; feature recall **100%**; conflict F1 **93.3%**; evidence offsets **100%**. See [`evaluation/results.md`](evaluation/results.md) for all rows. |
+| Independent corpus (100 unseen requests) | **98 / 100 fully correct**; conflict judgement **97.1%**; no false confirmations or fabricated requirements. Two known divergences are documented in [`evaluation/independent-results.md`](evaluation/independent-results.md). |
+| Focused unseen regression set | **13 / 13 cases**; exact evidence offsets verified. |
+| Public deployment | Existing Vercel deployment was checked against the GitHub release commit before these local fixes; this release candidate still needs to be pushed and re-verified. |
 
-Full output: [`docs/test-report.md`](docs/test-report.md) (Round 1/2) and
-[`docs/round3-test-report.md`](docs/round3-test-report.md) (Round 3). Metrics are
-measured on every run by `tests/dataset.test.ts` and `tests/unseen.test.ts`, never
-hardcoded.
+Current run details and honest limits: [`docs/round3-test-report.md`](docs/round3-test-report.md)
+and [`docs/round3-limitations.md`](docs/round3-limitations.md). Readiness is an
+information-completeness score, not a probability of project success.
+
+### Round 3 commitments → implementation
+
+| Commitment | Implemented functionality |
+|---|---|
+| Requirement Conflict Intelligence | Evidence-backed definite/potential conflicts, human clarification, stable IDs, resolution/reopening history, and consistent recalculation of accepted state. |
+| Scope Change Tracker | Versioned snapshots and reviewable diffs with stable requirement matching, persistence, and restore-as-new-version behavior. |
+| Interactive Clarification Engine | Validated answer records, preview-before-approval proposals, and approved updates to requirements and derived brief/checklist/readiness. |
 
 ## Features
 
@@ -127,12 +131,9 @@ BriefReady/
 │   ├── services/ · storage/ · export/ · settings.ts
 │   ├── templates/ · types/ · utils/
 │
-├── tests/                        # 440 Vitest tests (21 files): dev dataset (20 cases,
-│   │                             #   P/R/F1 1.000) + UNSEEN (13) + Hindi/Kannada
-│   │                             #   extraction (23 + 23) + mr/te/ta/ml (29) +
-│   │                             #   conflicts, scope, clarification, audit regressions
-├── e2e/                          # 5 Playwright specs (10 tests): workflow, i18n,
-│   │                             #   palette, mobile, round-3 flow, audit round-2
+├── tests/                        # 57 Vitest files / 956 passing tests, including
+│   │                             #   multilingual, conflict, scope and state regressions
+├── e2e/                          # Playwright browser coverage (47 passing tests)
 ├── scripts/                      # source-zip packaging helper
 └── docs/                         # architecture, test report, i18n capability matrix, …
 ```
@@ -141,21 +142,18 @@ Every folder has its own `README.md` explaining what is inside — start with
 [`src/README.md`](src/README.md) for the code or [`docs/README.md`](docs/README.md)
 for the documentation.
 
-## Browser test
+## Browser tests
 
 ```bash
 npx playwright install chromium
 npm run test:e2e
 ```
 
-Four specs, all passing in this environment:
-
-1. `smoke` — overview → sample → analysis → evidence highlight → brief edit →
-   **export download** → settings → dark theme;
-2. `i18n` — Ctrl/Cmd+K palette navigation and a live Hindi interface switch with
-   honest capability badges;
-3. `mobile` — 390×844 layout: bottom nav, drawer, tabbed studio;
-4. (smoke covers desktop; `i18n` and `mobile` cover the new shell behaviour).
+The latest run passed 47/47 tests. Coverage includes brief export/print flow,
+mobile navigation, analysis panel navigation, multilingual settings, conflict
+resolution/reopening and reload, version publishing, and simulated voice and
+microphone error states. See [`docs/round3-test-report.md`](docs/round3-test-report.md)
+for the current results and test boundaries.
 
 ## Documentation
 
@@ -188,7 +186,7 @@ Pasted messages are analyzed in the browser and stored in LocalStorage only. The
 no network calls. LocalStorage is not encrypted and can be cleared by browser settings —
 use **Settings → Export all projects** for backups. Do not treat it as a secure vault.
 
-## Round 3 (implemented on branch `round3-development`)
+## Round 3 (implemented on branch `main`)
 
 1. **Requirement Conflict Intelligence** — deterministic conflict detection over
    extracted requirements *and* raw-message statements, with exact evidence,

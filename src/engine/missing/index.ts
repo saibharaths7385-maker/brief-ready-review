@@ -57,7 +57,7 @@ const COMMON: Template[] = [
 
 const CONTEXT: Record<ProjectType, Template[]> = {
   'business-website': [
-    { key: 'platform', label: 'Supported devices and browsers', importance: 'important', explanation: 'Responsive layout and browser support affect implementation and testing.', question: 'Which devices and browsers must the website support?', answered: (_, r) => r.some(x => x.category === 'platform') },
+    { key: 'platform', label: 'Supported devices and browsers', importance: 'important', explanation: 'Responsive layout and browser support affect implementation and testing.', question: 'Which devices and browsers must the website support?', answered: (_, r) => r.some(x => x.category === 'platform' && /\b(?:browser|chrome|safari|firefox|edge|desktop|mobile|device|ios|android|tablet|phone)\b/i.test(x.text)) },
     { key: 'content', label: 'Content ownership', importance: 'important', explanation: 'Knowing who supplies copy, images, and updates prevents delivery delays.', question: 'Who will provide and approve the website copy, images, and other content?', answered: (_, r) => r.some(x => x.category === 'content') },
     { key: 'design', label: 'Design references', importance: 'optional', explanation: 'References help translate qualitative visual preferences into a reviewable direction.', question: 'Are there websites, brand assets, or visual references to follow?', answered: (_, r) => r.some(x => x.category === 'design') }
   ],

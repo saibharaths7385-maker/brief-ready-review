@@ -1,6 +1,6 @@
 # Round 3 — Architecture
 
-Branch: `round3-development` · all engines are deterministic and local; no network.
+Branch: `main` · all engines are deterministic and local; no network.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐

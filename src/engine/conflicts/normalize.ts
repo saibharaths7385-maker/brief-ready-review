@@ -45,6 +45,7 @@ export interface NormalizedRequirement {
   stakeholder?: string;
   condition?: string;
   phase?: string;
+  context?: string;
   evidence?: Evidence;
   requirement: Requirement;
 }
@@ -552,6 +553,17 @@ function moneyScope(text: string, context = '', category: RequirementCategory = 
 function fixedEntity(category: RequirementCategory, text: string, context = ''): string | undefined {
   if (category === 'budget' || category === 'commercial') return moneyScope(text, context, category);
   if (category === 'timeline') return 'deadline';
+  const businessContext = `${text} ${context}`;
+  if (/\b(?:register(?:ed|ing|ation)?|sign[\s-]?up|create an account|account required|log(?:ged)? in|without an account|guest booking)\b/i.test(businessContext)
+      && /\b(?:book(?:ing)?|appointments?)\b/i.test(businessContext)) {
+    return 'business:appointment-registration';
+  }
+  const dataSubject = businessContext.match(/\b(patient|medical|user|customer|personal|health|booking|payment)\s+(?:records?|data|information|details)\b/i);
+  const hasDataSubject = Boolean(dataSubject) || /\b(?:data|records?|information|details)\b/i.test(businessContext);
+  if (hasDataSubject
+      && /\b(?:stor(?:e|ed|ing)|sav(?:e|ed|ing)|retain(?:ed|ing)?|keep|kept)\b/i.test(businessContext)) {
+    return `business:data-storage:${(dataSubject?.[1] ?? 'general').toLowerCase()}`;
+  }
   /* ‘page-count’ only when the sentence states a NUMBER of pages. Every page
      requirement used to share this entity key, so “login page” and “report
      page” collided: the second one became invisible in version comparisons and
@@ -594,7 +606,8 @@ export function normalizeRequirement(req: Requirement, contextText?: string): No
   const entity = fixedEntity(category, req.text, contextText) ?? tokens[0] ?? category;
   /* Fixed categories key on their entity (budget / deadline / page-count) so a
      reworded figure compares as a modification, never as remove+add. */
-  const fixedKey = entity === 'budget' || entity.startsWith('budget:') || entity === 'deadline' || entity === 'page-count';
+  const fixedKey = entity === 'budget' || entity.startsWith('budget:') || entity === 'deadline'
+    || entity.startsWith('business:') || entity === 'page-count';
   /* The first four content tokens alone collapsed “load within 2 seconds” and
      “load within 1 second” into ONE identity, so version comparison reported
      both statements as unchanged and publishing could keep two contradictory
@@ -637,6 +650,7 @@ export function normalizeRequirement(req: Requirement, contextText?: string): No
     stakeholder: stakeholderOf(req),
     condition: conditionOf(req),
     phase: phaseOf(req.text),
+    context: contextText,
     // Evidence offsets point into the analysed source text; callers validate
     // against that original before displaying (see detect.ts sideOf).
     evidence: req.evidence,

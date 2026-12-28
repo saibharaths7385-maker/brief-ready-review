@@ -326,9 +326,8 @@ export function processAnswer(
 
   /* Contradictory answers: detect against accepted requirements with exact
    * evidence; never auto-confirmed, routed to the Conflict Center. */
-  const combined = `${project.rawText}\n${answerText}`;
   const allRequirements = [...project.analysis.requirements, ...candidates];
-  const found = detectConflicts(allRequirements, project.analysis.responsibilities ?? [], combined);
+  const found = detectConflicts(allRequirements, project.analysis.responsibilities ?? []);
   const knownIds = new Set((project.conflicts ?? []).map((c) => c.id));
   const fresh = found.filter((c) => !knownIds.has(c.id));
   const involvesCandidate = fresh.filter((c) =>

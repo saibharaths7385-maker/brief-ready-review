@@ -61,11 +61,11 @@ The badge says *what kind of thing* the language gets; the coverage level says
   `evidence.quote === original.slice(start, end)` (UTF-16 offsets) — asserted for
   every requirement in every Hindi and Kannada test case. Quotations are never
   translated or altered; Hindi briefs label them `स्रोत: “…”`, Kannada `ಮೂಲ: “…”`.
-- **What “genuine rules” does not mean yet.** The four newer languages are
-  covered by focused test cases (7 per language: objective, budget figure,
-  payment, day-first date, exclusion, responsibility, contradiction), not by a
-  labelled corpus like Hindi/Kannada. Precision/recall is therefore *not*
-  claimed for them — see `docs/round3-limitations.md`.
+- **What “genuine rules” does not mean yet.** The ten initial-coverage
+  languages are handled by deterministic rule tables and focused tests, not by
+  the larger labelled corpus available for the core languages. This is bounded
+  rule-based extraction, not a claim of general language understanding or
+  native-speaker-level coverage; see `docs/round3-limitations.md`.
 - **Currency, numbers, dates and technical terms survive verbatim** —
   `₹40,000`, `2,50,000`, `15 मार्च 2027`, `25/12/2027`, `1000`, `OTP`,
   `WhatsApp` are copied exactly as the client wrote them.
@@ -82,8 +82,12 @@ The badge says *what kind of thing* the language gets; the coverage level says
   extraction language … Nothing was extracted …”). Nothing is fabricated.
 - **Missing translations fall back to visible English**, never to raw keys or
   to a machine guess. No translation API is called; the core app works offline.
-- **English behaviour is untouched** — the dev dataset still scores
-  P/R/F1/evidence 1.000 and all English regressions pass.
+- **Bounded evaluation, not universal accuracy.** The current 520-request
+  multilingual benchmark reports 100% budget recall and evidence offsets, but
+  budget precision is 77.4%; the independent 100-request corpus is fully correct
+  on 98 items. See the current [test report](round3-test-report.md) and
+  [independent-corpus results](../evaluation/independent-results.md) for scope and
+  diagnosed divergences.
 
 ## Test evidence
 
@@ -99,5 +103,5 @@ The badge says *what kind of thing* the language gets; the coverage level says
 
 - An **optional local translation provider** (the spec allows one; none is
   bundled — nothing in the UI claims otherwise).
-- Extraction rules for `te/ta/ml/bn/gu/ar/es/fr/de`, and full interface
-  translation for `kn/mr`.
+- A labelled evaluation corpus for every extraction language, and full
+  interface translation for `kn/mr`.

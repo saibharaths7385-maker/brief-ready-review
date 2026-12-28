@@ -68,9 +68,9 @@ describe('unseen evaluation dataset (separate from dev dataset)', () => {
 
   it('reports dev vs unseen metrics separately', () => {
     const summary = unseenSummary(results);
-    // Aggregate unseen expectation recall ≥ 0.85 (dev dataset is held at 1.000).
+    // Keep unseen expectation recall separate from the development-set metrics.
     console.log(`[UNSEEN] cases=${summary.cases} passed=${summary.passed} expectationRecall=${summary.expectationRecall.toFixed(3)}`);
-    console.log(`[DEV]   dataset.test.ts holds precision/recall/F1 = 1.000 (reported separately)`);
+    console.log('[DEV]   See dataset.test.ts output for the separate development-set metrics.');
     for (const line of failures) console.log(`[UNSEEN-FAIL] ${line}`);
     expect(summary.expectationRecall).toBeGreaterThanOrEqual(0.85);
     expect(failures).toEqual([]);
