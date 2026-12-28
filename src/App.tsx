@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
-import type { Analysis, PageName, Project, ProjectType } from './types';
+import type {
+  Analysis, ClarificationQuestion, ConflictReviewStatus, PageName, Project,
+  ProjectType, ScopeReviewState, SpeechProvenance,
+} from './types';
 import { makeId } from './utils/id';
 import { loadProjects, saveProjects } from './storage/projectStore';
-import { analyzeRequest } from './engine/analyze';
-import { createBrief, createChecklist } from './services/brief';
+import { analyzeRequest, resyncAnalysis } from './engine/analyze';
+import { createBrief, createChecklist, tokenOverlap } from './services/brief';
+import {
+  applyConflictResolution, detectConflicts, mergeConflictRecords,
+  type ConflictChoice,
+} from './engine/conflicts';
+import {
+  applyAcceptedChange, compareSnapshots, createSnapshot, latestSnapshot, latestAcceptedSnapshot,
+  nextSnapshotVersion, snapshotMatchesCurrent,
+} from './engine/scope';
+import { describePublish, publishApprovedAnalysis } from './engine/scope/publish';
+import { computeApproval, processAnswer, rebuildProposal } from './engine/clarification';
 import Layout from './components/shell/Layout';
 /* Pages are lazy-loaded (M14): the shell paints instantly, page code streams in. */
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
@@ -15,6 +28,8 @@ const DeliverablesPage = lazy(() => import('./pages/DeliverablesPage'));
 const QuestionsPage = lazy(() => import('./pages/QuestionsPage'));
 const RisksPage = lazy(() => import('./pages/RisksPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const ConflictCenterPage = lazy(() => import('./pages/ConflictCenterPage'));
+const ScopeTrackerPage = lazy(() => import('./pages/ScopeTrackerPage'));
 import { I18nProvider } from './i18n';
 import { loadSettings, saveSettings, applySettings, watchSystemTheme, type AppSettings } from './settings';
 
@@ -27,12 +42,71 @@ function newProject(rawText = ''): Project {
     analysis: null, brief: null, tasks: [], questions: []
   };
 }
+/**
+ * Regenerate the checklist from the accepted requirements.
+ *
+ * Rules (the previous version broke the first three):
+ *  - wording always comes from the CURRENT requirement, never from the old task;
+ *  - completion survives only if what the task asserts did not change
+ *    (`contentHash`); a reworded requirement resets the tick and says why;
+ *  - user notes are carried across every regeneration;
+ *  - tasks whose requirement disappeared are dropped;
+ *  - tasks the user added by hand are kept verbatim at the end.
+ */
 export function mergeTasks(oldTasks: Project['tasks'], generated: Project['tasks']): Project['tasks'] {
-  const oldByRequirement = new Map(oldTasks.filter(t => t.sourceRequirementId).map(t => [t.sourceRequirementId!, t]));
-  return generated.map(task => {
-    const old = task.sourceRequirementId ? oldByRequirement.get(task.sourceRequirementId) : undefined;
-    return old ? { ...task, done: old.done, title: old.title, description: old.description, verificationCondition: old.verificationCondition } : task;
+  const byRequirementId = new Map(oldTasks.filter(t => t.sourceRequirementId).map(t => [t.sourceRequirementId!, t]));
+  const byKey = new Map(oldTasks.filter(t => t.requirementKey).map(t => [t.requirementKey!, t]));
+  const byCategory = new Map<string, Project['tasks']>();
+  for (const task of oldTasks) {
+    const old = task as Project['tasks'][number];
+    if (!old.requirementKey) continue;
+    const category = old.requirementKey.split('|')[0];
+    byCategory.set(category, [...(byCategory.get(category) ?? []), old]);
+  }
+  const used = new Set<string>();
+
+  const kept: Project['tasks'] = generated.map(task => {
+    const exactId = task.sourceRequirementId ? byRequirementId.get(task.sourceRequirementId) : undefined;
+    const exactKey = task.requirementKey ? byKey.get(task.requirementKey) : undefined;
+    const matched = exactId ?? exactKey;
+    if (matched) {
+      used.add(matched.id);
+      const changed = Boolean(matched.contentHash) && Boolean(task.contentHash) && matched.contentHash !== task.contentHash;
+      return {
+        ...task,
+        done: changed ? false : matched.done,
+        ...(matched.userNote ? { userNote: matched.userNote } : {}),
+        ...(changed ? { invalidated: true, previousWording: matched.title } : {}),
+      };
+    }
+    /* Same category, similar wording: the requirement was reworded. Take the
+       new wording, keep the reviewer's note, and invalidate the tick. */
+    const category = task.requirementKey?.split('|')[0];
+    const candidates = (category ? byCategory.get(category) ?? [] : []).filter(t => !used.has(t.id));
+    let best: Project['tasks'][number] | undefined;
+    let bestScore = 0;
+    for (const candidate of candidates) {
+      const score = tokenOverlap(candidate.title, task.title);
+      if (score > bestScore) { best = candidate; bestScore = score; }
+    }
+    if (best && bestScore >= 0.6) {
+      used.add(best.id);
+      return {
+        ...task,
+        done: false,
+        ...(best.userNote ? { userNote: best.userNote } : {}),
+        invalidated: true,
+        previousWording: best.title,
+      };
+    }
+    return task;
   });
+
+  const generatedKeys = new Set(generated.map(t => t.requirementKey).filter(Boolean));
+  const userTasks = oldTasks
+    .filter(t => (t.userAdded || (!t.sourceRequirementId && !t.requirementKey)) && !generatedKeys.has(t.requirementKey))
+    .map(t => ({ ...t, userAdded: true }));
+  return [...kept, ...userTasks];
 }
 export function normalizeQuestion(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -97,7 +171,10 @@ export default function App() {
   }, []);
 
   const patchProject = (id: string, patch: Partial<Project>) => {
-    setProjects(previous => previous.map(p => p.id === id ? { ...p, ...patch, updatedAt: new Date().toISOString() } : p));
+    /* An explicit updatedAt lets proposal previews stamp the exact state they
+     * were built against (otherwise the patch itself would stale them). */
+    const updatedAt = patch.updatedAt ?? new Date().toISOString();
+    setProjects(previous => previous.map(p => p.id === id ? { ...p, ...patch, updatedAt } : p));
   };
   const createAndOpen = (raw = '') => {
     const project = newProject(raw);
@@ -111,6 +188,10 @@ export default function App() {
       setProjects(previous => [project, ...previous]);
       setActiveId(project.id);
     }
+    /* A notice describes what just happened on one page; it must not follow the
+       reader to another page (screenshots of the conflict center used to carry
+       "Analysis complete" from the studio). */
+    setNotice('');
     setPage(target);
   };
   const switchProject = (id: string) => {
@@ -118,23 +199,596 @@ export default function App() {
     const target = projects.find(p => p.id === id);
     setPage(target?.analysis ? 'brief' : 'analysis');
   };
-  const analyze = (project: Project, text: string, override: ProjectType | null) => {
+  const analyze = (project: Project, text: string, override: ProjectType | null, provenance?: SpeechProvenance) => {
     try {
       const briefLang = settings.briefLocale;
-      const raw = analyzeRequest(text, override, project.id, briefLang);
+      const raw = analyzeRequest(text, override, project.id, briefLang, { fromSpeech: Boolean(provenance) });
       const result = mergeAnalysis(project.analysis, raw);
+      /* V06: keep the speech provenance with the analysis so evidence from a
+         dictated message is labelled instead of silently looking typed. */
+      if (provenance) result.speechProvenance = provenance;
+      /* The accepted version is the last non-draft snapshot; `project.rawText`
+       * is live-edited by the studio, so it cannot be the comparison basis. */
+      const parent = latestAcceptedSnapshot(project);
+      const acceptedText = parent?.rawText ?? (project.analysis ? project.rawText ?? '' : '');
+      const sameMessage = Boolean(parent)
+        ? acceptedText.trim() === text.trim()
+        : false;
+      const acceptedParent = parent ?? latestSnapshot(project);
+      const mustReview = Boolean(project.analysis) && !sameMessage;
+
+      if (mustReview) {
+        /* ── Draft path ──────────────────────────────────────────────────
+         * The revised request is analysed into a DRAFT. Nothing in the
+         * accepted state — requirements, brief, checklist, readiness — moves
+         * until the reviewer approves the changes and publishes them. */
+        const snapshots = [...(project.snapshots ?? [])];
+        let comparisons = [...(project.comparisons ?? [])];
+        const snapshot = createSnapshot({
+          projectId: project.id,
+          version: nextSnapshotVersion(project),
+          rawText: text,
+          sourceRef: `message:${project.id}`,
+          requirements: result.requirements,
+          analysis: result,
+          readinessScore: result.readiness.score,
+          brief: project.brief ?? null,
+          parentSnapshotId: acceptedParent?.id,
+          changeStatus: 'draft',
+        });
+        snapshots.push(snapshot);
+        const comparison = acceptedParent
+          ? compareSnapshots(acceptedParent, snapshot, { projectId: project.id, mode: 'follow-up' })
+          : undefined;
+        if (comparison) comparisons = [...comparisons, comparison];
+        patchProject(project.id, {
+          draft: {
+            id: makeId('draft'),
+            createdAt: new Date().toISOString(),
+            rawText: text,
+            analysis: result,
+            comparisonId: comparison?.id ?? '',
+            snapshotId: snapshot.id,
+          },
+          snapshots,
+          comparisons,
+          composer: undefined,
+        });
+        setPage('scope');
+        setNotice(
+          comparison
+            ? `Revision analysed as a draft — ${comparison.counts.added} added, ${comparison.counts.modified} modified, ${comparison.counts.removed} removed. Review the changes; nothing enters the brief until you publish.`
+            : 'Revision analysed as a draft. Review the changes before publishing them into the brief.',
+        );
+        return;
+      }
+
+      /* ── Accepted path ─────────────────────────────────────────────────── */
       /* Fix K: a user-edited brief is never overwritten by regeneration. */
       const brief = project.brief?.userEdited ? project.brief : createBrief(result, project.name || 'Project Brief', briefLang);
       const tasks = mergeTasks(project.tasks, createChecklist(result));
       const questions = mergeQuestions(project.questions, result.questions, project.removedQuestions ?? []);
+      /* Round 3: deterministic conflict detection; review states survive re-analysis. */
+      const conflicts = mergeConflictRecords(
+        project.conflicts ?? [],
+        detectConflicts(result.requirements, result.responsibilities ?? [], text),
+      );
+      /* Round 3: every accepted analysis becomes an immutable snapshot, with a
+       * comparison against the previous version (skipped for identical input). */
+      const snapshots = [...(project.snapshots ?? [])];
+      let comparisons = [...(project.comparisons ?? [])];
+      const previousAccepted = latestAcceptedSnapshot(project);
+      if (!snapshotMatchesCurrent(previousAccepted, text, result.requirements)) {
+        const snapshot = createSnapshot({
+          projectId: project.id,
+          version: nextSnapshotVersion(project),
+          rawText: text,
+          sourceRef: `message:${project.id}`,
+          requirements: result.requirements,
+          analysis: result,
+          readinessScore: result.readiness.score,
+          brief,
+          parentSnapshotId: previousAccepted?.id,
+          changeStatus: previousAccepted ? 'revision' : 'initial',
+        });
+        snapshots.push(snapshot);
+        if (previousAccepted) {
+          comparisons = [
+            ...comparisons.filter((c) => !(c.fromSnapshotId === previousAccepted.id && c.toSnapshotId === snapshot.id && c.mode === 'follow-up')),
+            compareSnapshots(previousAccepted, snapshot, { projectId: project.id, mode: 'follow-up' }),
+          ];
+        }
+      }
       patchProject(project.id, {
-        rawText: text, projectTypeOverride: override, analysis: result, brief, tasks,
-        questions
+        rawText: text, composer: undefined, projectTypeOverride: override, analysis: result, brief, tasks,
+        questions, conflicts, snapshots, comparisons, draft: undefined,
       });
       setNotice('Analysis complete. Review evidence and unanswered questions before sharing the brief.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Analysis failed.');
     }
+  };
+
+  /**
+   * Publish the draft: the approved working copy becomes the accepted state.
+   * Risks, missing information, questions, readiness, checklist and brief are
+   * all re-derived from the same requirements in one patch; the draft snapshot
+   * is relabelled `revision` and its comparison is kept as history.
+   */
+  /**
+   * Publishing applies ONLY the changes the reviewer approved. Rejected and
+   * still-undecided changes never enter the accepted state, and the accepted
+   * requirements inherited from the previous version keep their exact quotes.
+   */
+  const publishDraft = (project: Project, note?: string, comparisonOverride?: Project['comparisons']) => {
+    const draft = project.draft;
+    if (!draft || !project.analysis) return;
+    const comparison = (comparisonOverride ?? project.comparisons ?? [])
+      .find((cmp) => cmp.id === draft.comparisonId) ?? null;
+    const plan = publishApprovedAnalysis({
+      accepted: project.analysis,
+      draft: draft.analysis,
+      comparison,
+      draftText: draft.rawText,
+      acceptedText: project.rawText,
+    });
+    const accepted = resyncAnalysis(
+      { ...plan.analysis, questions: draft.analysis.questions },
+      draft.rawText,
+      settings.briefLocale,
+    );
+    const tasks = mergeTasks(project.tasks, createChecklist(accepted));
+    const questions = mergeQuestions(project.questions, accepted.questions, project.removedQuestions ?? []);
+    const conflicts = mergeConflictRecords(
+      project.conflicts ?? [],
+      detectConflicts(accepted.requirements, accepted.responsibilities ?? [], draft.rawText),
+    );
+    let brief = project.brief ?? null;
+    let briefHistory = project.briefHistory ?? [];
+    if (brief && !brief.userEdited) {
+      const next = createBrief(accepted, project.name || 'Project Brief', brief.language ?? settings.briefLocale);
+      const signature = (b: NonNullable<Project['brief']>) =>
+        JSON.stringify([b.title, b.overview, (b.sections ?? []).map((x) => [x.id, x.title, x.content])]);
+      if (signature(next) !== signature(brief)) {
+        briefHistory = [...briefHistory, { id: makeId('briefver'), at: new Date().toISOString(), reason: 'Scope revision published', brief }];
+        brief = next;
+      }
+    }
+    const snapshots = (project.snapshots ?? []).map((snap) =>
+      snap.id === draft.snapshotId
+        ? { ...snap, changeStatus: 'revision' as const, label: note ?? 'Published revision', analysis: accepted, requirements: accepted.requirements }
+        : snap,
+    );
+    patchProject(project.id, {
+      analysis: accepted, rawText: draft.rawText, composer: undefined, tasks, questions, conflicts,
+      snapshots, brief, briefHistory, draft: undefined,
+      comparisons: comparisonOverride ?? project.comparisons,
+    });
+    setNotice(`Revision published. ${describePublish(plan)} The brief, checklist, risks, questions and readiness describe the approved requirements.`);
+  };
+
+  /**
+   * Bulk approval is an explicit, single, confirmed action: every undecided
+   * change is marked accepted in the same patch that publishes them, so the
+   * reviewer never gets a half-applied revision.
+   */
+  const approveAllAndPublish = (project: Project) => {
+    const draft = project.draft;
+    if (!draft) return;
+    const comparisons = (project.comparisons ?? []).map((cmp) =>
+      cmp.id !== draft.comparisonId
+        ? cmp
+        : { ...cmp, changes: cmp.changes.map((ch) => (ch.review === 'proposed' ? { ...ch, review: 'accepted' as const } : ch)) },
+    );
+    publishDraft(project, 'All remaining changes approved and published', comparisons);
+  };
+
+  /** Discard the draft: the accepted project stays exactly as it was. */
+  const discardDraft = (project: Project) => {
+    const draft = project.draft;
+    if (!draft) return;
+    patchProject(project.id, {
+      draft: undefined,
+      snapshots: (project.snapshots ?? []).filter((snap) => snap.id !== draft.snapshotId),
+      comparisons: (project.comparisons ?? []).filter((cmp) => cmp.id !== draft.comparisonId),
+    });
+    setNotice('Draft discarded. The accepted requirements, brief, checklist and readiness are unchanged.');
+  };
+
+  /* ── Round 3: clarification answers, proposals and approval ───────── */
+
+  const recordAnswer = (
+    project: Project, question: ClarificationQuestion, text: string, provenance?: SpeechProvenance,
+  ) => {
+    try {
+      const { answer, conflicts, proposal } = processAnswer(
+        project, question, text, new Date().toISOString(), Boolean(provenance),
+      );
+      /* §7: a dictated answer carries the transcript version it came from. */
+      if (provenance) answer.speechProvenance = provenance;
+      const mergedConflicts = mergeConflictRecords(
+        project.conflicts ?? [],
+        [...(project.conflicts ?? []), ...conflicts],
+      );
+      const answers = [...(project.answers ?? []).filter((a) => a.id !== answer.id), answer];
+      const proposals = proposal
+        ? [...(project.proposals ?? []).filter((p) => p.id !== proposal.id), proposal]
+        : project.proposals ?? [];
+      /* One atomic patch: the answer, its conflicts and the preview proposal.
+       * The proposal is stamped with the updatedAt this patch writes, so it
+       * is valid immediately and only goes stale after a later real change. */
+      const stamp = new Date().toISOString();
+      if (proposal) proposal.basedOnUpdatedAt = stamp;
+      patchProject(project.id, { answers, proposals, conflicts: mergedConflicts, updatedAt: stamp });
+      if (answer.status === 'proposed') {
+        setNotice('Answer recorded. Review the proposed update — nothing changes until you approve it.');
+      } else if (answer.status === 'needs-clarification') {
+        setNotice(`Answer recorded with ${answer.validation.issues.length} clarification flag${answer.validation.issues.length === 1 ? '' : 's'} — not auto-confirmed.`);
+      } else if (answer.status === 'unanswered') {
+        setNotice('Nothing recorded: write an answer first.');
+      } else {
+        setNotice('Answer recorded.');
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not record the answer.');
+    }
+  };
+
+  const approveProposal = (project: Project, proposalId: string, opts: { replaceBrief?: boolean } = {}) => {
+    try {
+      const state = computeApproval(project, proposalId, {
+        replaceBrief: opts.replaceBrief, briefLocale: settings.briefLocale,
+      });
+      if (!state.ok) {
+        setNotice(
+          state.error === 'stale'
+            ? 'This proposal is stale — the project changed after it was built. Regenerate it to continue.'
+            : state.error === 'conflicts-open'
+              ? 'Resolve the related conflict first — contradictory answers are never auto-approved.'
+              : state.error === 'already-reviewed'
+                ? 'This proposal has already been reviewed.'
+                : 'Proposal not found.',
+        );
+        return;
+      }
+      const proposal = (project.proposals ?? []).find((p) => p.id === proposalId)!;
+      const parent = latestSnapshot(project);
+      const merged: Analysis = {
+        ...project.analysis!,
+        requirements: state.requirements!,
+        ambiguities: state.ambiguities ?? project.analysis!.ambiguities,
+        missing: state.missing!,
+        questions: state.questions!,
+        risks: state.risks!,
+        readiness: state.readiness!,
+      };
+      const conflicts = mergeConflictRecords(
+        project.conflicts ?? [],
+        detectConflicts(state.requirements!, merged.responsibilities ?? [], project.rawText),
+      );
+      /* Snapshot of the newly accepted state (history is append-only). */
+      const snapshot = createSnapshot({
+        projectId: project.id,
+        version: nextSnapshotVersion(project),
+        rawText: project.rawText,
+        sourceRef: `message:${project.id}`,
+        requirements: state.requirements!,
+        analysis: merged,
+        readinessScore: state.readiness!.score,
+        brief: state.brief ?? project.brief,
+        parentSnapshotId: parent?.id,
+        changeStatus: 'revision',
+        label: 'Clarification approval',
+        notes: state.summary?.join(' '),
+      });
+      const snapshots = [...(project.snapshots ?? []), snapshot];
+      const comparisons = parent
+        ? [
+            ...(project.comparisons ?? []).filter((c) => !(c.fromSnapshotId === parent.id && c.toSnapshotId === snapshot.id && c.mode === 'follow-up')),
+            compareSnapshots(parent, snapshot, { projectId: project.id, mode: 'follow-up' }),
+          ]
+        : project.comparisons ?? [];
+      const answers = (project.answers ?? []).map((a) =>
+        a.id === state.answerId ? { ...a, status: 'approved' as const } : a);
+      const proposals = (project.proposals ?? []).map((p) =>
+        p.id === proposalId ? { ...p, review: 'approved' as const, appliedAt: new Date().toISOString() } : p);
+      const tasks = mergeTasks(project.tasks, state.checklist!);
+      const removedQuestionIds = new Set(proposal.removeQuestionIds);
+      const questionsField = project.questions.filter((q) => !removedQuestionIds.has(q.id));
+      const briefHistory = state.brief && project.brief && state.brief !== project.brief
+        ? [...(project.briefHistory ?? []), {
+            id: makeId('briefver'), at: new Date().toISOString(),
+            reason: 'Clarification approval', brief: project.brief,
+          }]
+        : project.briefHistory ?? [];
+      /* Single atomic patch — requirements, missing, questions, risks,
+       * readiness, brief, checklist, answers, proposals, conflicts and the
+       * new snapshot all land together or not at all. */
+      patchProject(project.id, {
+        analysis: merged,
+        brief: state.brief ?? project.brief,
+        tasks,
+        questions: questionsField,
+        answers,
+        proposals,
+        conflicts,
+        snapshots,
+        comparisons,
+        briefHistory,
+      });
+      setNotice('Update approved. Requirements, checklist, risks, readiness and the brief are regenerated; history and evidence preserved.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Approval failed.');
+    }
+  };
+
+  const rejectProposal = (project: Project, proposalId: string) => {
+    const proposal = (project.proposals ?? []).find((p) => p.id === proposalId);
+    if (!proposal) return;
+    const proposals = (project.proposals ?? []).map((p) =>
+      p.id === proposalId ? { ...p, review: 'rejected' as const } : p);
+    const answers = (project.answers ?? []).map((a) =>
+      a.id === proposal.answerId ? { ...a, status: 'rejected' as const } : a);
+    patchProject(project.id, { proposals, answers });
+    setNotice('Proposal rejected. The accepted state is unchanged.');
+  };
+
+  const regenerateProposal = (project: Project, answerId: string) => {
+    const answer = (project.answers ?? []).find((a) => a.id === answerId);
+    if (!answer) return;
+    const rebuilt = rebuildProposal(project, answer);
+    if (!rebuilt) {
+      setNotice('Nothing left to propose for this answer against the current state.');
+      return;
+    }
+    const proposals = [
+      ...(project.proposals ?? []).filter((p) => p.answerId !== answerId),
+      rebuilt,
+    ];
+    const answers = (project.answers ?? []).map((a) =>
+      a.id === answerId ? { ...a, status: 'proposed' as const, proposalId: rebuilt.id } : a);
+    const stamp = new Date().toISOString();
+    rebuilt.basedOnUpdatedAt = stamp;
+    patchProject(project.id, { proposals, answers, updatedAt: stamp });
+    setNotice('Proposal regenerated against the current project state.');
+  };
+
+  /**
+   * Everything derived from the accepted analysis, refreshed in the same patch.
+   *
+   * A conflict resolution or an accepted scope change rewrites the accepted
+   * requirements, so the brief and the checklist must not keep describing the
+   * previous state. A user-authored brief is never overwritten (its previous
+   * text is kept in history); the regenerated brief is appended to
+   * `briefHistory` so nothing is lost.
+   */
+  const refreshDerived = (project: Project, analysis: Analysis, reason: string) => {
+    /* Requirements changed: re-derive risks, missing information, questions and
+       readiness from the new list, then regenerate the checklist and brief. One
+       patch, so no page can keep showing the previous state. */
+    const sourceText = project.rawText ?? '';
+    const synced = resyncAnalysis(analysis, sourceText, settings.briefLocale);
+    analysis = synced;
+    const tasks = mergeTasks(project.tasks, createChecklist(analysis));
+    const previous = project.brief ?? null;
+    let brief = previous;
+    let briefHistory = project.briefHistory ?? [];
+    if (previous && !previous.userEdited) {
+      const next = createBrief(analysis, project.name || 'Project Brief', previous.language ?? 'en');
+      const signature = (b: typeof previous) => b
+        ? JSON.stringify([b.title, b.overview, (b.sections ?? []).map((x) => [x.id, x.title, x.content])])
+        : '';
+      if (signature(next) !== signature(previous)) {
+        briefHistory = [
+          ...briefHistory,
+          { id: makeId('briefver'), at: new Date().toISOString(), reason, brief: previous },
+        ];
+        brief = next;
+      }
+    }
+    return {
+      tasks, brief, briefHistory,
+      analysis,
+      questions: mergeQuestions(project.questions, analysis.questions, project.removedQuestions ?? []),
+    };
+  };
+
+  /* ── Round 3: conflict review, scope review, restore ──────────────── */
+
+  /**
+   * Resolving a conflict must change the accepted state, not just the badge:
+   * the statement that does not stand is removed from the requirements (or
+   * responsibilities) and readiness is recomputed. `choice` records which of
+   * the two statements the reviewer kept.
+   */
+  const updateConflict = (
+    project: Project, conflictId: string, status: ConflictReviewStatus,
+    note?: string, choice?: ConflictChoice,
+  ) => {
+    const conflict = (project.conflicts ?? []).find((c) => c.id === conflictId);
+    if (!conflict) return;
+    let analysis = project.analysis;
+    let detail = '';
+    /* A resolution that could not identify the statement to remove is NOT a
+       resolution. The conflict keeps its current status, the reviewer gets the
+       reason, and nothing in the accepted state is touched by guesswork. */
+    let blocked: { status: ConflictReviewStatus; note: string } | null = null;
+    if (status === 'resolved' && choice && project.analysis) {
+      const result = applyConflictResolution(project.analysis, conflict, choice);
+      detail = ` ${result.summary}`;
+      if (result.needsManualReview) {
+        blocked = {
+          status: conflict.status,
+          note: [conflict.note, result.summary].filter(Boolean).join(' '),
+        };
+      } else if (result.changed) {
+        analysis = {
+          ...project.analysis,
+          requirements: result.requirements,
+          responsibilities: result.responsibilities,
+          readiness: result.readiness,
+        };
+        detail += ' Readiness was recalculated.';
+      }
+    }
+    const effectiveStatus = blocked ? blocked.status : status;
+    const effectiveNote = blocked ? blocked.note : note;
+    const conflicts = (project.conflicts ?? []).map((c) => {
+      if (c.id !== conflictId) return c;
+      return {
+        ...c,
+        status: effectiveStatus,
+        note: effectiveNote !== undefined ? effectiveNote : c.note,
+        history: [
+          ...c.history,
+          {
+            at: new Date().toISOString(),
+            status: effectiveStatus,
+            ...(effectiveNote !== undefined ? { note: effectiveNote } : {}),
+          },
+        ],
+      };
+    });
+    if (blocked) {
+      patchProject(project.id, { conflicts });
+      setNotice(`Conflict left open — ${detail.trim()}`);
+      return;
+    }
+    /* Requirements change with a resolution, so the analysis, the brief, the
+     * checklist and the conflict records land in one atomic patch. */
+    const derived = analysis !== project.analysis && analysis
+      ? refreshDerived(project, analysis, `Conflict resolved: ${conflict.type}`)
+      : null;
+    patchProject(project.id, {
+      conflicts,
+      ...(analysis !== project.analysis && analysis ? { analysis } : {}),
+      ...(derived ?? {}),
+    });
+    if (derived) detail += ' The brief and checklist were regenerated from the updated requirements.';
+    setNotice(`Conflict marked ${status}.${detail}`);
+  };
+
+  /**
+   * Accepting a scope change applies it to the accepted requirements — an
+   * added item enters the analysis, a modification rewrites the matched
+   * requirement, a removal drops it — and readiness is recomputed. Rejecting
+   * a change only records the decision.
+   */
+  const reviewScopeChange = (project: Project, changeId: string, review: ScopeReviewState, note?: string) => {
+    const draft = project.draft;
+    const comparisons = (project.comparisons ?? []).map((cmp) => ({
+      ...cmp,
+      changes: cmp.changes.map((ch) => (ch.id === changeId ? { ...ch, review, ...(note !== undefined ? { note } : {}) } : ch)),
+    }));
+    const change = (project.comparisons ?? []).flatMap((cmp) => cmp.changes).find((ch) => ch.id === changeId);
+
+    /* ── Draft present: decisions shape the working copy, not the accepted
+     * state. Accepting applies the change to `draft.analysis` so the reviewer
+     * can see the result before publishing; rejecting only records. */
+    if (draft) {
+      if (!change) {
+        setNotice('That change record no longer exists — nothing was applied.');
+        patchProject(project.id, { comparisons });
+        return;
+      }
+      if (review !== 'accepted') {
+        patchProject(project.id, { comparisons });
+        setNotice('Change rejected. The accepted requirements and the draft both keep their current state.');
+        return;
+      }
+      const applied = applyAcceptedChange(draft.analysis, change);
+      if (!applied.applied) {
+        patchProject(project.id, { comparisons });
+        setNotice(`Change could not be applied — ${applied.summary} The accepted state is unchanged.`);
+        return;
+      }
+      const analysis = resyncAnalysis(
+        { ...draft.analysis, requirements: applied.requirements, readiness: applied.readiness },
+        draft.rawText,
+        settings.briefLocale,
+      );
+      patchProject(project.id, {
+        comparisons,
+        draft: { ...draft, analysis },
+      });
+      setNotice(`Change accepted into the draft. ${applied.summary} Publish when the review is finished.`);
+      return;
+    }
+
+    /* ── No draft: a legacy comparison (project analysed before drafts
+     * existed). The decision applies to the accepted state, as before. */
+    let analysis = project.analysis;
+    let detail = '';
+    if (review === 'accepted' && project.analysis) {
+      if (!change) {
+        setNotice('Scope change marked accepted, but the change record could not be found — nothing was applied.');
+        patchProject(project.id, { comparisons });
+        return;
+      }
+      const result = applyAcceptedChange(project.analysis, change);
+      detail = ` ${result.summary}`;
+      if (result.applied) {
+        analysis = { ...project.analysis, requirements: result.requirements, readiness: result.readiness };
+        detail += ' Readiness was recalculated.';
+      }
+    }
+    const derived = analysis !== project.analysis && analysis
+      ? refreshDerived(project, analysis, `Scope change ${review}`)
+      : null;
+    patchProject(project.id, {
+      comparisons,
+      ...(analysis !== project.analysis && analysis ? { analysis } : {}),
+      ...(derived ?? {}),
+    });
+    if (derived) detail += ' The brief and checklist were regenerated from the updated requirements.';
+    setNotice(`Scope change marked ${review}.${detail}`);
+  };
+
+  const restoreSnapshot = (project: Project, snapshotId: string) => {
+    const snapshot = (project.snapshots ?? []).find((s) => s.id === snapshotId);
+    if (!snapshot) return;
+    const restored = createSnapshot({
+      projectId: project.id,
+      version: nextSnapshotVersion(project),
+      rawText: snapshot.rawText,
+      sourceRef: snapshot.sourceRef,
+      requirements: snapshot.requirements,
+      analysis: snapshot.analysis,
+      readinessScore: snapshot.readinessScore,
+      brief: snapshot.brief ?? project.brief,
+      parentSnapshotId: latestSnapshot(project)?.id,
+      changeStatus: 'restored',
+      label: `Restored from v${snapshot.version}`,
+    });
+    const conflicts = mergeConflictRecords(
+      project.conflicts ?? [],
+      detectConflicts(snapshot.analysis.requirements, snapshot.analysis.responsibilities ?? [], snapshot.rawText),
+    );
+    patchProject(project.id, {
+      rawText: snapshot.rawText,
+      analysis: snapshot.analysis,
+      brief: snapshot.brief ?? project.brief,
+      tasks: mergeTasks(project.tasks, createChecklist(snapshot.analysis)),
+      snapshots: [...(project.snapshots ?? []), restored],
+      conflicts,
+    });
+    setNotice(`Restored the accepted state of v${snapshot.version} as new version v${restored.version}. Nothing was deleted.`);
+  };
+
+  const recompare = (project: Project, fromId: string, toId: string, mode: 'follow-up' | 'full-revision') => {
+    const from = (project.snapshots ?? []).find((s) => s.id === fromId);
+    const to = (project.snapshots ?? []).find((s) => s.id === toId);
+    if (!from || !to) {
+      setNotice('Select two valid versions to compare.');
+      return;
+    }
+    const comparison = compareSnapshots(from, to, { projectId: project.id, mode });
+    const comparisons = [
+      ...(project.comparisons ?? []).filter((c) => !(c.fromSnapshotId === from.id && c.toSnapshotId === to.id)),
+      comparison,
+    ];
+    patchProject(project.id, { comparisons });
+    setNotice(`Compared v${from.version} → v${to.version} in ${mode === 'follow-up' ? 'follow-up' : 'full-revision'} mode.`);
   };
   const duplicate = (project: Project) => {
     const copy: Project = { ...project, id: makeId('project'), name: `${project.name} copy`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
@@ -172,6 +826,7 @@ export default function App() {
     <I18nProvider
       locale={settings.locale}
       briefLocale={settings.briefLocale}
+      inputLocale={settings.inputLocale}
       onLocale={locale => patchSettings({ locale })}
       onBriefLocale={briefLocale => patchSettings({ briefLocale })}
     >
@@ -196,6 +851,20 @@ export default function App() {
             {notice}
           </div>
         )}
+        {/* Round 3: open conflicts surface in the analysis workflow and the
+            brief/decision-support view, linking to the Conflict Center. */}
+        {(page === 'analysis' || page === 'brief') && active && (active.conflicts ?? []).some(c => c.status === 'open' || c.status === 'acknowledged') && (
+          <button type="button"
+            onClick={() => navigate('conflicts')}
+            className="no-print mb-4 flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm fade-in"
+            style={{ background: 'var(--warning-soft, var(--info-soft))', borderColor: 'var(--warning, var(--brand))', color: 'var(--fg)' }}>
+            <span>
+              <strong>{(active.conflicts ?? []).filter(c => c.status === 'open' || c.status === 'acknowledged').length} open requirement conflict{(active.conflicts ?? []).filter(c => c.status === 'open' || c.status === 'acknowledged').length === 1 ? '' : 's'}.</strong>{' '}
+              Review them before sharing the brief.
+            </span>
+            <span style={{ color: 'var(--brand)' }}>Open conflict center →</span>
+          </button>
+        )}
         <motion.div key={page + (active?.id ?? '')} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }}>
           <Suspense fallback={
             <div className="flex items-center justify-center gap-3 py-20 text-sm" style={{ color: 'var(--fg-muted)' }} role="status">
@@ -207,8 +876,8 @@ export default function App() {
           {page === 'workspace' && <WorkspacePage projects={projects} onNew={() => createAndOpen()} onOpen={p => { setActiveId(p.id); setPage(p.analysis ? 'brief' : 'analysis'); }} onRename={rename} onDuplicate={duplicate} onDelete={remove} />}
           {page === 'analysis' && active && (
             <AnalysisStudioPage project={active}
-              onRawChange={text => patchProject(active.id, { rawText: text })}
-              onAnalyze={(text, override) => analyze(active, text, override)}
+              onRawChange={text => patchProject(active.id, { composer: text })}
+              onAnalyze={(text, override, provenance) => analyze(active, text, override, provenance)}
               onTypeOverride={type => patchProject(active.id, { projectTypeOverride: type })}
               onUpdateAnalysis={(analysis: Analysis) => patchProject(active.id, { analysis })}
               onNotice={setNotice} />
@@ -220,9 +889,29 @@ export default function App() {
           )}
           {page === 'questions' && (
             <QuestionsPage project={active} onPatch={patch => active && patchProject(active.id, patch)}
-              onNotice={setNotice} onStart={() => createAndOpen()} />
+              onNotice={setNotice} onStart={() => createAndOpen()}
+              onRecordAnswer={(question, text, provenance) => active && recordAnswer(active, question, text, provenance)}
+              onApprove={(id, opts) => active && approveProposal(active, id, opts)}
+              onReject={id => active && rejectProposal(active, id)}
+              onRegenerate={id => active && regenerateProposal(active, id)}
+              onOpenConflicts={() => navigate('conflicts')} />
           )}
           {page === 'risks' && <RisksPage project={active} onStart={() => createAndOpen()} />}
+          {page === 'conflicts' && (
+            <ConflictCenterPage project={active}
+              onUpdate={(id, status, note, choice) => { if (active) updateConflict(active, id, status, note, choice); }}
+              onNavigate={navigate} />
+          )}
+          {page === 'scope' && (
+            <ScopeTrackerPage project={active}
+              onRestore={id => active && restoreSnapshot(active, id)}
+              onRecompare={(from, to, mode) => active && recompare(active, from, to, mode)}
+              onReviewChange={(id, review, note) => active && reviewScopeChange(active, id, review, note)}
+              onPublishDraft={() => active && publishDraft(active)}
+              onApproveAllAndPublish={() => active && approveAllAndPublish(active)}
+              onDiscardDraft={() => active && discardDraft(active)}
+              onNavigate={navigate} onNotice={setNotice} />
+          )}
           {page === 'settings' && (
             <SettingsPage
               settings={settings}

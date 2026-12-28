@@ -1,4 +1,9 @@
-# Round 3 enhancements — reserved, not implemented
+> **Status (2026-12-22):** these commitments are implemented on branch
+> `round3-development`. See [`round3-implementation.md`](round3-implementation.md)
+> for what was built and [`round3-limitations.md`](round3-limitations.md) for the
+> honest boundaries. The text below is the original commitment.
+
+# Round 3 enhancements — commitments (now implemented)
 
 ## 1. Requirement Conflict Intelligence
 

@@ -3,7 +3,8 @@ import {
   Search, SunMoon, Globe, Plus, Menu, Check, ChevronRight, Palette
 } from 'lucide-react';
 import type { PageName, Project } from '../../types';
-import { useT, LOCALES, localeInfo , capabilityLabel} from '../../i18n';
+import { useT, LOCALES, localeInfo } from '../../i18n';
+import { coverageDisclosure, interfaceBadge } from '../../i18n/coverage';
 import type { ThemeChoice } from '../../settings';
 
 const THEME_ORDER: ThemeChoice[] = ['light', 'dark', 'midnight', 'warm', 'contrast', 'system'];
@@ -38,6 +39,8 @@ export default function Topbar({
       : page === 'deliverables' ? 'nav.deliverables'
       : page === 'questions' ? 'nav.questions'
       : page === 'risks' ? 'nav.risks'
+      : page === 'conflicts' ? 'nav.conflicts'
+      : page === 'scope' ? 'nav.scope'
       : page === 'workspace' ? 'nav.projects'
       : 'nav.settings'
   );
@@ -79,7 +82,7 @@ export default function Topbar({
       {/* Language selector */}
       <div className="relative" ref={langRef}>
         <button onClick={() => { setLangOpen(v => !v); setThemeOpen(false); }}
-          aria-label={t('language.interface')} aria-expanded={langOpen}
+          aria-label={t('language.interface')} aria-expanded={langOpen} data-testid="language-menu"
           className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold"
           style={{ borderColor: 'var(--line)', color: 'var(--fg-muted)' }}>
           <Globe size={15} />
@@ -95,9 +98,11 @@ export default function Topbar({
                 <span className="flex-1">
                   <strong>{l.native}</strong> <span style={{ color: 'var(--fg-faint)' }}>{l.label}</span>
                 </span>
-                <span className={`badge ${l.capability === 'full' ? 'badge-ok' : l.capability === 'detection' ? '' : 'badge-brand'}`}
-                  title={{ full: 'Interface translated + extraction rules', extract: 'Extraction rules available (interface English)', ui: 'Interface translated; extraction not available', detection: 'Detection only — no interface translation, no extraction' }[l.capability]}>
-                  {capabilityLabel(l.capability)}
+                {/* The badge is measured from the shipped catalogs, so it can
+                    never advertise more translation than the locale has. */}
+                <span className={`badge ${interfaceBadge(l.code) === 'Full' ? 'badge-ok' : 'badge-brand'}`}
+                  title={coverageDisclosure(l.code)} data-testid={`locale-badge-${l.code}`}>
+                  {interfaceBadge(l.code)}
                 </span>
                 {l.code === locale && <Check size={13} />}
               </button>

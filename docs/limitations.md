@@ -1,5 +1,12 @@
 # Known limitations
 
+> **Superseded for language coverage.** This document records the state of an
+> earlier round. Extraction rule tables now exist for all thirteen languages and
+> the interface carries a translated core shell in all thirteen; the current,
+> measured per-language reality is computed by `src/i18n/coverage.ts` and reported
+> in [`MULTILINGUAL_EVALUATION_REPORT.md`](../MULTILINGUAL_EVALUATION_REPORT.md).
+> Statements below such as "detection-only" describe the earlier build, not this one.
+
 Honest boundaries of the current Round 2 implementation. Nothing here is hidden behind
 marketing language; review every analysis against the original client message.
 

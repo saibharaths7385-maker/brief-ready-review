@@ -1,5 +1,6 @@
 /**
- * Shared rule engine for non-English extraction (Hindi, Kannada).
+ * Shared rule engine for non-English extraction
+ * (Hindi, Kannada, Marathi, Telugu, Tamil, Malayalam).
  *
  * Design principles:
  *  - Only stated facts are extracted — every requirement carries an EXACT
@@ -18,12 +19,20 @@ import { makeEvidence } from '../evidence';
 import { makeId } from '../../utils/id';
 
 export interface LocaleRules {
-  code: 'hi' | 'kn';
+  code: 'hi' | 'kn' | 'mr' | 'te' | 'ta' | 'ml' | 'bn' | 'gu' | 'ar' | 'es' | 'fr' | 'de';
   label: string;
   /** Role/stakeholder names as they appear in this language. */
   roles: string[];
   /** Markers that state a need/requirement (चाहिए / ಬೇಕು …). */
   need: RegExp;
+  /**
+   * Imperative request verbs — "add", "include", "çekirdek" equivalents
+   * (जोड़ें / ಸೇರಿಸಿ / أضف / añadir …). A clause built around one of these is a
+   * feature request even when it carries no need marker, which is how clients
+   * actually write ("Add a blog for exercise articles."). Optional: a table that
+   * omits it behaves exactly as before.
+   */
+  addVerb?: RegExp;
   /** Verbs that express a stated responsibility (करते हैं / ನಿರ್ವಹಿಸುತ್ತಾರೆ …). */
   responsibilityVerbs: RegExp;
   /** Ability/permission markers (कर सकते हैं / ಮಾಡಬಹುದು …). */
@@ -46,6 +55,8 @@ export interface LocaleRules {
   objects: Array<{ re: RegExp; category: RequirementCategory }>;
   /** “this is for X” audience statements. */
   audience: RegExp;
+  /** Explicit objective wording (उद्देश्य / ಉದ್ದೇಶ …) — checked before categories. */
+  objective?: RegExp;
   /** Constraint words (केवल / सीमित …). */
   constraints: RegExp;
   /** Negation — the clause excludes something. */
@@ -109,12 +120,47 @@ export function splitClauses(line: string, lineStart: number): Clause[] {
       if (ch === ',') continue;
       push(i + 1);
     } else if (ch === '.' && (i + 1 >= line.length || /\s/.test(line[i + 1]))) {
+      /* German, Spanish and Portuguese write ordinals as “15. März 2027”: a
+         full stop after 1–2 digits that is followed by a month name is part of
+         the date, not the end of the sentence. Splitting there used to cut
+         “Die Frist ist der 15” away from its month, which left the deadline
+         unparseable and hid the contradiction. */
+      const ordinalDate = /^\d{1,2}\.\s+\p{L}/u.test(line.slice(Math.max(0, i - 2), i + 4))
+        && /^\s*\p{L}/u.test(line.slice(i + 1))
+        && isMonthPrefix(line.slice(i + 1).trimStart().slice(0, 12));
+      if (ordinalDate) continue;
       push(i + 1);
     }
   }
   push(line.length);
   return out;
 }
+
+/** True when the text starts with a month name (any supported language). */
+function isMonthPrefix(text: string): boolean {
+  const head = text.toLowerCase();
+  return MONTH_HEADS.some(month => head.startsWith(month));
+}
+
+/** Month names of the thirteen supported languages, for ordinal-date splitting. */
+const MONTH_HEADS = [
+  'januar', 'january', 'jan', 'februar', 'february', 'feb', 'märz', 'maerz', 'march', 'mar',
+  'april', 'apr', 'mai', 'may', 'juni', 'june', 'jun', 'juli', 'july', 'jul', 'august', 'aug',
+  'september', 'sep', 'oktober', 'october', 'oct', 'november', 'nov', 'dezember', 'december', 'dec',
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
+  'setiembre', 'octubre', 'noviembre', 'diciembre',
+  'janvier', 'février', 'fevrier', 'mars', 'avril', 'juin', 'juillet', 'août', 'aout',
+  'septembre', 'octobre', 'novembre', 'décembre', 'decembre',
+  'जनवरी', 'फ़रवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर',
+  'जानेवारी', 'फेब्रुवारी', 'ऑगस्ट', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर',
+  'ಜನವರಿ', 'ಫೆಬ್ರವರಿ', 'ಮಾರ್ಚ್', 'ಏಪ್ರಿಲ್', 'ಮೇ', 'ಜೂನ್', 'ಜುಲೈ', 'ಆಗಸ್ಟ್', 'ಸೆಪ್ಟೆಂಬರ್', 'ಅಕ್ಟೋಬರ್', 'ನವೆಂಬರ್', 'ಡಿಸೆಂಬರ್',
+  'జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్',
+  'ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்',
+  'ജനുവരി', 'ഫെബ്രുവരി', 'മാർച്ച്', 'ഏപ്രിൽ', 'ജൂൺ', 'ജൂലൈ', 'ഓഗസ്റ്റ്', 'സെപ്റ്റംബർ', 'ഒക്ടോബർ', 'നവംബർ', 'ഡിസംബർ',
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+  'જાન્યુઆરી', 'ફેબ્રુઆરી', 'માર્ચ', 'એપ્રિલ', 'જૂન', 'જુલાઈ', 'ઓગસ્ટ', 'સપ્ટેમ્બર', 'ઓક્ટોબર', 'નવેમ્બર', 'ડિસેમ્બર',
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'إبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
 
 /** Split an include-list tail into individual feature items. */
 function splitListTail(tail: string): string[] {
@@ -151,9 +197,45 @@ const CATEGORY_EXPLANATION: Record<string, string> = {
   responsibility: 'Stated responsibility quoted from the source request.'
 };
 
-function categoryFor(text: string, rules: LocaleRules): RequirementCategory | undefined {
+/**
+ * Numeric fields in Arabic, Devanagari, Bengali, Gujarati, Tamil, Telugu,
+ * Kannada and Malayalam are written with their own digit shapes. Amount, date
+ * and duration patterns are written with ASCII digits, so a same-length,
+ * digit-only copy of the text is used for matching. Evidence always keeps the
+ * ORIGINAL characters — nothing is normalised in the stored quote or offsets.
+ */
+const DIGIT_BLOCKS: Array<[number, number]> = [
+  [0x0660, 10], [0x06f0, 10], [0x0966, 10], [0x09e6, 10], [0x0a66, 10],
+  [0x0ae6, 10], [0x0be6, 10], [0x0c66, 10], [0x0ce6, 10], [0x0d66, 10],
+];
+const DIGIT_RE = new RegExp(
+  '[' + DIGIT_BLOCKS.map(([base]) => `${String.fromCharCode(base)}-${String.fromCharCode(base + 9)}`).join('') + ']',
+  'g',
+);
+export function asciiDigits(text: string): string {
+  return text.replace(DIGIT_RE, (ch) => {
+    const code = ch.codePointAt(0)!;
+    const block = DIGIT_BLOCKS.find(([base]) => code >= base && code <= base + 9);
+    return block ? String(code - block[0]) : ch;
+  });
+}
+
+/**
+ * Category named by the object table alone — used for the head of an include
+ * list, where the *thing* being asked for matters more than a stray page word:
+ * "Die Seite braucht ein Kontaktformular mit …" is a contact-form feature, not
+ * a page, even though the sentence names the site.
+ */
+function objectCategoryFor(text: string, rules: LocaleRules): RequirementCategory | undefined {
+  for (const object of rules.objects) {
+    if (object.re.test(text)) return object.category;
+  }
+  return undefined;
+}
+
+function categoryFor(text: string, rules: LocaleRules, num = asciiDigits(text)): RequirementCategory | undefined {
   if (rules.pages.test(text)) return 'pages';
-  if (rules.budgetWords.test(text) && rules.amount.test(text)) return 'budget';
+  if (rules.budgetWords.test(text) && rules.amount.test(num)) return 'budget';
   if (rules.commercial.test(text)) return 'commercial';
   /* Acceptance is more specific than delivery — check it first so
      "final delivery after approval" is an acceptance condition. */
@@ -161,7 +243,11 @@ function categoryFor(text: string, rules: LocaleRules): RequirementCategory | un
   if (rules.deliverables.test(text)) return 'deliverables';
   if (rules.design.test(text)) return 'design';
   if (rules.content.test(text)) return 'content';
-  if (rules.platform.test(text)) return 'platform';
+  /* A named technology is more specific than a generic platform word: without
+     this order "the website must use React" was filed as a platform note. It is
+     only consulted here so that OTP/WhatsApp clauses still reach the object
+     rules below. */
+  if (rules.platform.test(text)) return rules.technology.test(text) ? 'technology' : 'platform';
   if (rules.audience.test(text)) return 'audience';
   if (rules.objects.some(o => o.re.test(text))) {
     const hit = rules.objects.find(o => o.re.test(text));
@@ -202,9 +288,13 @@ export function classifyClause(
 ): void {
   const text = clause.text;
   if (!text.trim()) return;
+  /** Same clause with native digits mapped to ASCII, for numeric patterns only. */
+  const num = asciiDigits(text);
 
 
   const flags = clauseFlags(text, rules);
+  /** "Add/include X" — an imperative feature request (see LocaleRules.addVerb). */
+  const addRequest = rules.addVerb?.test(text) ?? false;
   const extra = {
     ...(flags.deferred ? { deferred: true as const } : {}),
     ...(flags.proposed ? { proposed: true as const } : {}),
@@ -215,6 +305,11 @@ export function classifyClause(
 
   /* ── 1. Negation → excluded constraint (never a feature) ─────────── */
   if (rules.negation.test(text)) {
+    /* The exclusion is carried by `excluded`, not by the category: a ruled-out
+       capability keeps the category of the thing it names (a payment is a
+       commercial item, a chat is a feature) so that reports can say *what* was
+       ruled out. Consumers filter on `excluded`, and the negation-leak metric
+       below asserts that no unmarked requirement carries excluded wording. */
     const category = categoryFor(text, rules) ?? 'constraints';
     emit.requirement({
       text, category, clauseStart: clause.start, clauseEnd: clause.end,
@@ -243,7 +338,7 @@ export function classifyClause(
     return;
   }
   if (rules.budgetWords.test(text)) {
-    const category: RequirementCategory = rules.amount.test(text) ? 'budget' : 'commercial';
+    const category: RequirementCategory = rules.amount.test(num) ? 'budget' : 'commercial';
     emit.requirement({
       text, category, clauseStart: clause.start, clauseEnd: clause.end,
       status: statusFor(text, rules)
@@ -253,7 +348,7 @@ export function classifyClause(
   }
 
   /* ── 3. Dates / delivery windows ─────────────────────────────────── */
-  const hasDate = rules.dates.some(d => d.test(text)) || rules.relativeTime.test(text);
+  const hasDate = rules.dates.some(d => d.test(num)) || rules.relativeTime.test(num);
   if (hasDate) {
     emit.requirement({
       text, category: 'timeline', clauseStart: clause.start, clauseEnd: clause.end,
@@ -268,6 +363,16 @@ export function classifyClause(
     emit.requirement({
       text, category: 'constraints', clauseStart: clause.start, clauseEnd: clause.end,
       status: statusFor(text, rules), ...extra
+    });
+    return;
+  }
+
+  /* ── 3d. Explicit objective wording wins over roles and keyword categories ── */
+  if (rules.objective && !seen.objective && rules.objective.test(text) && !rules.negation.test(text)) {
+    seen.objective = true;
+    emit.requirement({
+      text, category: 'objective', clauseStart: clause.start, clauseEnd: clause.end,
+      status: statusFor(text, rules)
     });
     return;
   }
@@ -311,7 +416,10 @@ export function classifyClause(
   }
 
   /* ── 5. Audience ─────────────────────────────────────────────────── */
-  if (rules.audience.test(text)) {
+  /* "Add a blog for exercise articles" is a request with a purpose clause, not
+     an audience statement — the `for …` pattern used to win and the blog was
+     lost (measured in bn and gu). */
+  if (rules.audience.test(text) && !addRequest) {
     emit.requirement({
       text, category: 'audience', clauseStart: clause.start, clauseEnd: clause.end,
       status: statusFor(text, rules)
@@ -326,7 +434,28 @@ export function classifyClause(
     const tail = text.slice(intro.index + intro[0].length);
     const items = splitListTail(tail);
     if (items.length >= 2) {
-      if (!seen.objective && rules.need.test(text)) {
+      /* The head of an include-list states the thing itself — "El sitio requiere
+         un formulario de contacto con nombre, teléfono y mensaje". Emitting only
+         the items lost the object the client asked for (measured: the contact
+         form was missing in en/es/fr/de and the blog in every language). The head
+         is emitted only when the table recognises a category inside it, so a bare
+         goal sentence is not duplicated as a feature. */
+      const head = text.slice(0, intro.index).trim();
+      const headCategory = head.length >= 8
+        ? (objectCategoryFor(head, rules) ?? categoryFor(head, rules))
+        : undefined;
+      if (headCategory && headCategory !== 'objective') {
+        emit.requirement({
+          text: head, category: headCategory,
+          clauseStart: clause.start, clauseEnd: clause.start + head.length,
+          status: statusFor(head, rules), ...extra
+        });
+      }
+      /* A sentence that names a thing *and* lists its parts is a feature request;
+         filing it as the project objective as well duplicated the head
+         requirement ("El sitio requiere un formulario de contacto…"). The
+         objective is only taken from a list clause when no head was emitted. */
+      if (!seen.objective && !headCategory && rules.need.test(text)) {
         seen.objective = true;
         emit.requirement({
           text, category: 'objective', clauseStart: clause.start, clauseEnd: clause.end,
@@ -348,12 +477,26 @@ export function classifyClause(
   }
 
   /* ── 6. Object/keyword-driven categories ─────────────────────────── */
-  const category = categoryFor(text, rules);
-  if (category && (rules.need.test(text) || rules.objects.some(o => o.re.test(text)))) {
+  const rawCategory = categoryFor(text, rules);
+  /* An imperative request ("add a blog …") filed as `content` or `audience` is
+     still a requested capability: the content/audience reading describes the
+     purpose of the clause, not what the client asked for. Measured: the blog
+     clause in bn was filed as content, and in gu as an audience note. */
+  const category: RequirementCategory | undefined = addRequest && (rawCategory === 'content' || rawCategory === 'audience')
+    ? 'features'
+    : rawCategory;
+  if (category && (rules.need.test(text) || addRequest || rules.objects.some(o => o.re.test(text)))) {
     emit.requirement({
       text, category, clauseStart: clause.start, clauseEnd: clause.end,
       status: statusFor(text, rules)
 , ...extra
+    });
+  } else if (!category && addRequest) {
+    /* "Add a blog" with no known object word is still a feature request — the
+       clause is kept verbatim rather than promoted to the project objective. */
+    emit.requirement({
+      text, category: 'features', clauseStart: clause.start, clauseEnd: clause.end,
+      status: statusFor(text, rules), ...extra
     });
   } else if (!category && rules.need.test(text) && !seen.objective) {
     /* ── 7. Objective fallback: first unclassified stated need ─────── */

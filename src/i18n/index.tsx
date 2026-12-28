@@ -11,6 +11,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { hi } from './hi';
 import { kn } from './kn';
+import { CORE_CATALOGS } from './core';
 
 export type LocaleCode =
   | 'en' | 'hi' | 'kn' | 'te' | 'ta' | 'ml' | 'mr' | 'bn' | 'gu'
@@ -23,6 +24,16 @@ export function capabilityLabel(capability: LocaleCapability): string {
   return { full: 'Full', extract: 'Extract', ui: 'UI', detection: 'Detect' }[capability];
 }
 
+/**
+ * How deeply a language's extraction has been verified — separate from
+ * `capability`, so a rule table that exists but is still early can be shown as
+ * early instead of pretending to be equal to the languages with dedicated
+ * evaluation suites.
+ *   'verified' : own rule table + a dedicated test suite in this repository
+ *   'initial'  : own rule table + hand-written cases; no labelled corpus yet
+ */
+export type LocaleCoverage = 'verified' | 'initial';
+
 export interface LocaleInfo {
   code: LocaleCode;
   /** English name. */
@@ -31,22 +42,23 @@ export interface LocaleInfo {
   native: string;
   dir: 'ltr' | 'rtl';
   capability: LocaleCapability;
+  coverage: LocaleCoverage;
 }
 
 export const LOCALES: LocaleInfo[] = [
-  { code: 'en', label: 'English', native: 'English', dir: 'ltr', capability: 'full' },
-  { code: 'hi', label: 'Hindi', native: 'हिन्दी', dir: 'ltr', capability: 'full' },
-  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ', dir: 'ltr', capability: 'extract' },
-  { code: 'te', label: 'Telugu', native: 'తెలుగు', dir: 'ltr', capability: 'detection' },
-  { code: 'ta', label: 'Tamil', native: 'தமிழ்', dir: 'ltr', capability: 'detection' },
-  { code: 'ml', label: 'Malayalam', native: 'മലയാളം', dir: 'ltr', capability: 'detection' },
-  { code: 'mr', label: 'Marathi', native: 'मराठी', dir: 'ltr', capability: 'extract' },
-  { code: 'bn', label: 'Bengali', native: 'বাংলা', dir: 'ltr', capability: 'detection' },
-  { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી', dir: 'ltr', capability: 'detection' },
-  { code: 'es', label: 'Spanish', native: 'Español', dir: 'ltr', capability: 'detection' },
-  { code: 'fr', label: 'French', native: 'Français', dir: 'ltr', capability: 'detection' },
-  { code: 'de', label: 'German', native: 'Deutsch', dir: 'ltr', capability: 'detection' },
-  { code: 'ar', label: 'Arabic', native: 'العربية', dir: 'rtl', capability: 'detection' }
+  { code: 'en', label: 'English', native: 'English', dir: 'ltr', capability: 'full', coverage: 'verified' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी', dir: 'ltr', capability: 'full', coverage: 'verified' },
+  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ', dir: 'ltr', capability: 'extract', coverage: 'verified' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు', dir: 'ltr', capability: 'extract', coverage: 'verified' },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்', dir: 'ltr', capability: 'extract', coverage: 'verified' },
+  { code: 'ml', label: 'Malayalam', native: 'മലയാളം', dir: 'ltr', capability: 'extract', coverage: 'verified' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी', dir: 'ltr', capability: 'extract', coverage: 'verified' },
+  { code: 'bn', label: 'Bengali', native: 'বাংলা', dir: 'ltr', capability: 'extract', coverage: 'initial' },
+  { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી', dir: 'ltr', capability: 'extract', coverage: 'initial' },
+  { code: 'es', label: 'Spanish', native: 'Español', dir: 'ltr', capability: 'extract', coverage: 'initial' },
+  { code: 'fr', label: 'French', native: 'Français', dir: 'ltr', capability: 'extract', coverage: 'initial' },
+  { code: 'de', label: 'German', native: 'Deutsch', dir: 'ltr', capability: 'extract', coverage: 'initial' },
+  { code: 'ar', label: 'Arabic', native: 'العربية', dir: 'rtl', capability: 'extract', coverage: 'initial' }
 ];
 
 export function localeInfo(code: string): LocaleInfo {
@@ -70,6 +82,8 @@ export const en: Catalog = {
   'nav.deliverables': 'Deliverables',
   'nav.questions': 'Clarification questions',
   'nav.risks': 'Risk analysis',
+  'nav.conflicts': 'Conflict center',
+  'nav.scope': 'Scope changes',
   'nav.projects': 'Saved projects',
   'nav.settings': 'Settings',
   'nav.more': 'More',
@@ -106,6 +120,7 @@ export const en: Catalog = {
   'font.serif': 'Serif',
   'font.mono': 'Mono',
   'language.interface': 'Interface language',
+  'language.input': 'Client input language',
   'language.brief': 'Brief language',
   'language.auto': 'Detected from input',
   'language.capability': 'Capability',
@@ -185,16 +200,36 @@ export const en: Catalog = {
   'brief.label.notProvided': 'Not Provided',
   'brief.label.undecided': 'UNDECIDED',
   /* multilingual honesty */
-  'i18n.extractionUnavailable': 'This request is not in a supported extraction language (supported: English, हिन्दी Hindi, ಕನ್ನಡ Kannada). Nothing was extracted — add requirements manually or paste a supported-language translation.',
+  'i18n.extractionUnavailable': 'This request is not in a supported extraction language (supported: English, हिन्दी Hindi, ಕನ್ನಡ Kannada, मराठी Marathi, తెలుగు Telugu, தமிழ் Tamil, മലയാളം Malayalam, বাংলা Bengali, ગુજરાતી Gujarati, العربية Arabic, Español Spanish, Français French, Deutsch German). Nothing was extracted — add requirements manually or paste a supported-language translation.',
   'i18n.nothingExtracted': 'No requirements could be extracted from this text yet — add them manually or add more detail to the request.'
 };
 
-/** Per-locale catalogs are registered here as they are authored. */
-const CATALOGS: Partial<Record<LocaleCode, Catalog>> = { en, hi, kn };
+/** Locale catalogs authored so far. Core shell keys are merged in below. */
+const OWN_CATALOGS: Partial<Record<LocaleCode, Catalog>> = { en, hi, kn };
 
-/** Register a locale catalog (used by hi.ts and future locales). */
+/**
+ * Effective catalogs: the translated core shell (`core.ts`) underneath each
+ * locale's own catalog. Merging here — rather than inside every consumer —
+ * means `t('nav.overview')` is translated in all thirteen languages while a
+ * locale that has authored nothing beyond the core shell is still measured as
+ * "core" (never "full") by `src/i18n/coverage.ts`.
+ */
+function buildCatalogs(): Partial<Record<LocaleCode, Catalog>> {
+  const out: Partial<Record<LocaleCode, Catalog>> = {};
+  for (const { code } of LOCALES) {
+    const own = OWN_CATALOGS[code];
+    const core = CORE_CATALOGS[code];
+    if (own || core) out[code] = { ...(core ?? {}), ...(own ?? {}) } as Catalog;
+  }
+  return out;
+}
+
+const CATALOGS: Partial<Record<LocaleCode, Catalog>> = buildCatalogs();
+
+/** Register (or extend) a locale catalog — core keys are preserved. */
 export function registerCatalog(locale: LocaleCode, catalog: Catalog): void {
-  CATALOGS[locale] = catalog;
+  OWN_CATALOGS[locale] = { ...(OWN_CATALOGS[locale] ?? {}), ...catalog };
+  CATALOGS[locale] = { ...(CORE_CATALOGS[locale] ?? {}), ...OWN_CATALOGS[locale] } as Catalog;
 }
 
 export function getCatalog(locale: string): Catalog {
@@ -223,6 +258,8 @@ export function translateOr(locale: string, key: string, fallback: string, vars?
 interface I18nValue {
   locale: string;
   setLocale: (locale: string) => void;
+  /** Client input language preference ('auto' = detect per message). */
+  inputLocale: string;
   briefLocale: string;
   setBriefLocale: (locale: string) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -230,17 +267,19 @@ interface I18nValue {
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-export function I18nProvider({ locale, briefLocale, onLocale, onBriefLocale, children }: {
+export function I18nProvider({ locale, briefLocale, inputLocale = 'auto', onLocale, onBriefLocale, children }: {
   locale: string; briefLocale: string;
+  /** Third, independent preference: the client's language, or 'auto'. */
+  inputLocale?: string;
   onLocale: (locale: string) => void; onBriefLocale: (locale: string) => void;
   children: ReactNode;
 }) {
   const value = useMemo<I18nValue>(() => ({
-    locale, briefLocale, onLocale,
+    locale, briefLocale, inputLocale, onLocale,
     setLocale: onLocale,
     setBriefLocale: onBriefLocale,
     t: (key, vars) => translate(locale, key, vars)
-  }), [locale, briefLocale, onLocale, onBriefLocale]);
+  }), [locale, briefLocale, inputLocale, onLocale, onBriefLocale]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

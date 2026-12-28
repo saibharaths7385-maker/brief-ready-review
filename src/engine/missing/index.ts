@@ -12,7 +12,7 @@ type Template = Omit<MissingItem, 'id' | 'status'> & {
 };
 
 /** Per-language "was this topic mentioned?" checks — follows the INPUT text. */
-const MENTIONED: Record<'hi' | 'kn', Partial<Record<string, RegExp>>> = {
+const MENTIONED: Record<string, Partial<Record<string, RegExp>>> = {
   hi: {
     budget: /बजट|लागत|कीमत|मूल्य|रुपये|रुपया|शुल्क/i,
     timeline: /समय-सीमा|तारीख़|तारीख|दिनांक|डेडलाइन|लॉन्च|हफ़्त|हफ्ते|दिनों|महीने/i,
@@ -22,6 +22,26 @@ const MENTIONED: Record<'hi' | 'kn', Partial<Record<string, RegExp>>> = {
     budget: /ಬಜೆಟ್|ವೆಚ್ಚ|ಬೆಲೆ|ಶುಲ್ಕ|ರೂಪಾಯಿ/i,
     timeline: /ದಿನಾಂಕ|ತೇದಿ|ಡೆಡ್‌ಲೈನ್|ಲಾಂಚ್|ವಾರ|ದಿನಗಳ|ತಿಂಗಳ/i,
     acceptance: /ಸ್ವೀಕೃತಿ|ಸ್ವೀಕಾರಾರ್ಹ|ಪರೀಕ್ಷೆ|ಮಾನ್ಯತೆ/i
+  },
+  mr: {
+    budget: /बजेट|खर्च|किंमत|मूल्य|रुपये|शुल्क/i,
+    timeline: /मुदत|तारीख|दिनांक|डेडलाइन|आठवड|महिन/i,
+    acceptance: /स्वीकृती|स्वीकारार्ह|चाचणी|मान्यता/i
+  },
+  te: {
+    budget: /బడ్జెట్|ఖర్చు|ధర|రుసుము|రూపాయ/i,
+    timeline: /తేదీ|గడువు|డెడ్‌లైన్|వారాల|రోజుల|నెలల/i,
+    acceptance: /ఆమోద|ఆమోదయోగ్య|పరీక్ష|విజయవంత/i
+  },
+  ta: {
+    budget: /பட்ஜெட்|செலவு|விலை|கட்டணம்|ரூபாய்/i,
+    timeline: /தேதி|காலக்கெடு|வாரங்க|நாட்க|மாதங்க/i,
+    acceptance: /ஒப்புதல்|ஏற்பு|ஏற்கத்தக்க|சோதனை/i
+  },
+  ml: {
+    budget: /ബജറ്റ്|ചെലവ്|വില|ഫീസ്|രൂപ/i,
+    timeline: /തീയതി|ഡെഡ്‌ലൈൻ|ആഴ്ച|ദിവസ|മാസ/i,
+    acceptance: /അംഗീകാര|സ്വീകാര്യ|പരിശോധന|വിജയകര/i
   }
 };
 
@@ -101,13 +121,10 @@ function answeredFor(item: Template, text: string, reqs: Requirement[], locale: 
 
 function mentionedHit(item: Template, text: string, locale: string): boolean {
   if (locale === 'mixed') {
-    return (item.mentioned?.test(text) ?? false)
-      || (MENTIONED.hi[item.key]?.test(text) ?? false)
-      || (MENTIONED.kn[item.key]?.test(text) ?? false);
+    return Object.values(MENTIONED).some((table) => table[item.key]?.test(text) ?? false)
+      || (item.mentioned?.test(text) ?? false);
   }
-  const map = locale === 'kn' ? MENTIONED.kn
-    : (locale === 'hi' || locale === 'mr') ? MENTIONED.hi
-    : undefined;
+  const map = MENTIONED[locale];
   if (map) {
     const localized = map[item.key];
     if (localized) return localized.test(text);

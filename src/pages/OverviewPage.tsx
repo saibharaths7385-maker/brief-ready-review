@@ -4,7 +4,9 @@ import type { PageName, Project } from '../types';
 import { SAMPLE_REQUESTS } from '../templates/samples';
 import { requirementDisposition } from '../engine/classification';
 import { DonutChart, HBarChart, StackedBar, StatTile } from '../components/charts/Charts';
-import { useT } from '../i18n';
+import { useI18n, useT } from '../i18n';
+import type { LocaleCode } from '../i18n';
+import { VoiceInput } from '../components/voice/VoiceInput';
 
 const CATEGORY_COLORS: Record<string, string> = {
   objective: '#3657c8', features: '#0e7a59', pages: '#7c3aed', functional: '#0891b2',
@@ -24,6 +26,7 @@ export default function OverviewPage({
   projects: Project[]; onNavigate: (p: PageName) => void; onStart: (text: string) => void;
 }) {
   const t = useT();
+  const { locale, inputLocale } = useI18n();
   const [sample, setSample] = useState(0);
   const [text, setText] = useState(SAMPLE_REQUESTS[0]?.text ?? '');
   const choose = (index: number) => { setSample(index); setText(SAMPLE_REQUESTS[index].text); };
@@ -104,7 +107,10 @@ export default function OverviewPage({
             </select>
           </div>
           <textarea id="home-request" value={text} onChange={e => setText(e.target.value)} rows={9} maxLength={50000}
-            placeholder="Paste a client request here…" className="input resize-y leading-6" />
+            placeholder="Paste a client request here, or dictate it…" className="input resize-y leading-6" />
+          {/* §5: microphone access on the landing page, not only inside the studio. */}
+          <VoiceInput value={text} onChange={next => setText(next)} locale={locale as LocaleCode}
+            preferredLocale={inputLocale === 'auto' ? undefined : inputLocale as LocaleCode} />
           <div className="mt-2 flex justify-between text-[11px]" style={{ color: 'var(--fg-muted)' }}>
             <span>{text.length.toLocaleString()} characters</span>
             <span>{text.trim() ? text.trim().split(/\s+/u).length : 0} words</span>

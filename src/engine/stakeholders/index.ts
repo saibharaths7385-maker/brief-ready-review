@@ -19,7 +19,13 @@ const ROLE_SRC =
 const rolePattern = (flags: string) => new RegExp(`\\b(?:${ROLE_SRC})\\b`, flags);
 
 function normalizeTask(text: string): string {
-  return text.trim().replace(/[.;,]+$/, '').replace(/\s+/g, ' ');
+  return text
+    .trim()
+    .replace(/[.;,]+$/, '')
+    /* "who will provide product images yet" → the trailing discourse filler is
+       not part of the task and produced a question that read like a typo. */
+    .replace(/\s+(?:yet|already|still|now|please|too)$/i, '')
+    .replace(/\s+/g, ' ');
 }
 
 function normKey(text: string): string {
@@ -96,6 +102,34 @@ export function extractResponsibilities(original: string): Responsibility[] {
     const task = normalizeTask(m[1]);
     push(task, null, 'unresolved', undefined, m.index ?? 0, (m.index ?? 0) + m[0].length,
       `Who will ${task}?`);
+  }
+
+  /* 5b. Named ownership with an undecided verdict:
+         "Ownership of the confirmation email copy is TBD." */
+  for (const m of original.matchAll(
+    /\b(?:ownership|owner|responsibility|responsibilities)\s+(?:of|for)\s+(?:the\s+)?([^.;,]{2,70}?)\s+(?:is|are|remains|is still)\s+(?:tbd|undecided|not decided|unclear|to be (?:decided|confirmed|determined)|still open)\b/gi
+  )) {
+    const task = normalizeTask(m[1]);
+    push(task, null, 'unresolved', undefined, m.index ?? 0, (m.index ?? 0) + m[0].length,
+      `Who owns ${task}?`);
+  }
+
+  /* 5c. A bare undecided list: "Not yet decided: who approves the final text." */
+  for (const m of original.matchAll(
+    /\b(?:not yet decided|undecided|tbd|open question)\b\s*[:,-]?\s*([^.;!?]{3,80})/gi
+  )) {
+    const task = normalizeTask(m[1]).replace(/^who\s+/i, '');
+    push(task, null, 'unresolved', undefined, m.index ?? 0, (m.index ?? 0) + m[0].length,
+      `Who is responsible for ${task}?`);
+  }
+
+  /* 5d. Uncertain supplier: "The vendor might supply the stock spreadsheet." */
+  for (const m of original.matchAll(
+    /\b(?:the\s+|our\s+)?(vendor|supplier|agency|team|designer|developer|freelancer|partner|client)\s+(?:might|may|could|possibly)\s+(?:supply|provide|send|share|deliver|write|create|upload)\s+([^.;!?]{3,90})/gi
+  )) {
+    const task = normalizeTask(m[2]);
+    push(task, null, 'unresolved', m[1].toLowerCase(), m.index ?? 0, (m.index ?? 0) + m[0].length,
+      `Will ${m[1].toLowerCase()} provide ${task}, and who confirms it?`);
   }
 
   /* 6. Open question without a marker nearby is still unresolved when the

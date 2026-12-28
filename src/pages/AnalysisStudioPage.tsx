@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Clipboard, Play, RotateCcw, Sparkles, Loader2, ChevronLeft, ChevronRight, Search, Users } from 'lucide-react';
-import type { Analysis, Project, ProjectType, Requirement } from '../types';
+import { Clipboard, Play, RotateCcw, Sparkles, Loader2, ChevronRight, Search, Users } from 'lucide-react';
+import type { Analysis, Project, ProjectType, Requirement, SpeechProvenance } from '../types';
 import { PROJECT_TYPES } from '../types';
 import { SAMPLE_REQUESTS } from '../templates/samples';
 import { isEvidenceValid, isEvidenceSemanticSupport } from '../engine/evidence';
 import { requirementDisposition } from '../engine/classification';
 import { useI18n, useT } from '../i18n';
+import { VoiceInput } from '../components/voice/VoiceInput';
+import type { LocaleCode } from '../i18n';
 
 const TYPE_LABELS: Record<ProjectType, string> = {
   'business-website': 'Business website', 'ecommerce-website': 'E-commerce website',
@@ -32,56 +34,6 @@ const COMPLETENESS_CATEGORIES: Array<{ key: Requirement['category']; label: stri
   { key: 'technology', label: 'Technology' },
   { key: 'deliverables', label: 'Deliverables' }
 ];
-const STUDIO_PANELS = [
-  { id: 'input', label: '1 · Message' },
-  { id: 'requirements', label: '2 · Requirements' },
-  { id: 'inspector', label: '3 · Inspector' }
-] as const;
-type StudioPanel = typeof STUDIO_PANELS[number]['id'];
-
-function StudioNavigation({ activePanel, onSelect, placement, panelLabel }: {
-  activePanel: StudioPanel;
-  onSelect: (panel: StudioPanel) => void;
-  placement: 'top' | 'bottom';
-  panelLabel?: string;
-}) {
-  const activeIndex = STUDIO_PANELS.findIndex(panel => panel.id === activePanel);
-  const previous = STUDIO_PANELS[activeIndex - 1];
-  const next = STUDIO_PANELS[activeIndex + 1];
-
-  return (
-    <nav
-      className={`studio-navigation studio-navigation-${placement}`}
-      aria-label={placement === 'top' ? 'Studio panel navigation' : `${panelLabel} panel navigation`}
-    >
-      <div className="studio-tabs" role="tablist" aria-label="Studio panels">
-        {STUDIO_PANELS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activePanel === id}
-            aria-controls={`studio-panel-${id}`}
-            onClick={() => onSelect(id)}
-            className={`chip studio-tab ${activePanel === id ? 'is-active' : ''}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="studio-navigation-controls">
-        <button type="button" disabled={!previous} onClick={() => previous && onSelect(previous.id)}>
-          <ChevronLeft size={15} aria-hidden="true" />
-          <span>{previous ? `Previous: ${previous.label}` : 'Previous'}</span>
-        </button>
-        <button type="button" disabled={!next} onClick={() => next && onSelect(next.id)}>
-          <span>{next ? `Next: ${next.label}` : 'Next'}</span>
-          <ChevronRight size={15} aria-hidden="true" />
-        </button>
-      </div>
-    </nav>
-  );
-}
 
 function ScoreRing({ score }: { score: number }) {
   const radius = 34;
@@ -129,6 +81,13 @@ function RequirementCard({ item, original, selected, onSelect, onEdit }: {
           {item.recurring && <span className="rounded-full bg-teal-50 px-2 py-1 text-[11px] text-teal-800 dark:bg-teal-950 dark:text-teal-200">Repeats {item.recurring}</span>}
         </div>
         <p className="mt-2 font-medium">{item.text}</p>
+        {item.interpretedAmount && (
+          <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--brand)' }} data-testid="interpreted-amount">
+            Read as {item.interpretedAmount.display}
+            {item.interpretedAmount.assumed ? ' — no currency was spoken, rupees assumed; confirm with the client' : ''}
+            <span className="font-normal" style={{ color: 'var(--fg-muted)' }}> · the wording above is unchanged</span>
+          </p>
+        )}
         <p className="mt-1 text-xs leading-5 text-muted dark:text-slate-400">{item.explanation}</p>
       </button>
       {item.evidence && (
@@ -153,36 +112,29 @@ export default function AnalysisStudioPage({
   project, onRawChange, onAnalyze, onTypeOverride, onUpdateAnalysis, onNotice
 }: {
   project: Project; onRawChange: (text: string) => void;
-  onAnalyze: (text: string, override: ProjectType | null) => void;
+  onAnalyze: (text: string, override: ProjectType | null, provenance?: SpeechProvenance) => void;
   onTypeOverride: (type: ProjectType | null) => void;
   onUpdateAnalysis: (analysis: Analysis) => void; onNotice: (message: string) => void;
 }) {
-  const [text, setText] = useState(project.rawText);
+  const [text, setText] = useState(project.composer ?? project.rawText);
   const [typeOverride, setTypeOverride] = useState<ProjectType | null>(project.projectTypeOverride);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'confirmed' | 'unclear'>('all');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [groupByStakeholder, setGroupByStakeholder] = useState(false);
-  const [activePanel, setActivePanel] = useState<StudioPanel>('input');
+  const [mobileTab, setMobileTab] = useState<'input' | 'requirements' | 'inspector'>('input');
   const [widths, setWidths] = useState({ left: 34, mid: 36 });
   const gridRef = useRef<HTMLDivElement>(null);
-  const panelRefs = useRef<Record<StudioPanel, HTMLElement | null>>({ input: null, requirements: null, inspector: null });
-  const previousPanel = useRef<StudioPanel | null>(null);
   const draggingRef = useRef<'left' | 'mid' | null>(null);
   const [busy, setBusy] = useState(false);
+  /* V06: the reviewed transcript this message came from, if any. Cleared as
+     soon as the reviewer types over the message themselves. */
+  const [speechProvenance, setSpeechProvenance] = useState<SpeechProvenance | null>(null);
   const [error, setError] = useState('');
-  const { locale } = useI18n();
+  const { locale, inputLocale } = useI18n();
   const t = useT();
-  useEffect(() => { setText(project.rawText); setTypeOverride(project.projectTypeOverride); setSelected(null); setFilter('all'); setSearch(''); setCategoryFilter('all'); setGroupByStakeholder(false); setError(''); }, [project.id]);
-  useEffect(() => {
-    if (previousPanel.current === activePanel) return;
-    previousPanel.current = activePanel;
-    panelRefs.current[activePanel]?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start'
-    });
-  }, [activePanel]);
+  useEffect(() => { setText(project.composer ?? project.rawText); setTypeOverride(project.projectTypeOverride); setSelected(null); setFilter('all'); setSearch(''); setCategoryFilter('all'); setGroupByStakeholder(false); setError(''); setSpeechProvenance(null); }, [project.id]);
 
   /* Resizable columns (pointer drag); only active at ≥1280px per CSS. */
   useEffect(() => {
@@ -207,7 +159,11 @@ export default function AnalysisStudioPage({
     return selectedRequirement?.evidence ? { start: selectedRequirement.evidence.start, end: selectedRequirement.evidence.end } : null;
   }, [selectedRequirement]);
 
-  const onText = (value: string) => { setText(value); onRawChange(value); setError(''); };
+  const onText = (value: string) => { setText(value); onRawChange(value); setError(''); if (speechProvenance) setSpeechProvenance(null); };
+  const onVoiceText = (value: string, provenance?: SpeechProvenance) => {
+    setText(value); onRawChange(value); setError('');
+    setSpeechProvenance(provenance ?? null);
+  };
   const analyze = async () => {
     if (!text.trim()) { setError('Paste a client request before analyzing.'); return; }
     if (text.length > 50000) { setError('Maximum supported input is 50,000 characters.'); return; }
@@ -216,7 +172,7 @@ export default function AnalysisStudioPage({
     /* Small delay so the loading state is visible; analysis itself is synchronous and local. */
     await new Promise(resolve => window.setTimeout(resolve, 120));
     try {
-      onAnalyze(text, typeOverride);
+      onAnalyze(text, typeOverride, speechProvenance ?? undefined);
     } finally {
       setBusy(false);
     }
@@ -315,7 +271,7 @@ export default function AnalysisStudioPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-muted dark:text-slate-400">M01–M08 · Deterministic local analysis · three-panel studio</p>
+          <p className="text-sm text-muted dark:text-slate-400">Deterministic local analysis · evidence, conflicts and scope history · three-panel studio</p>
           <h1 className="text-3xl font-bold">Analysis studio</h1>
         </div>
         {analysis && (
@@ -334,12 +290,20 @@ export default function AnalysisStudioPage({
         )}
       </div>
 
-      <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="top" />
+      {/* Mobile single-panel navigation */}
+      <div className="studio-tabs xl:hidden" role="tablist" aria-label="Studio panels">
+        {([['input', '1 · Message'], ['requirements', '2 · Requirements'], ['inspector', '3 · Inspector']] as const).map(([value, label]) => (
+          <button key={value} role="tab" aria-selected={mobileTab === value} onClick={() => setMobileTab(value)}
+            className="chip" style={mobileTab === value ? { background: 'var(--brand-soft)', color: 'var(--brand)', borderColor: 'var(--brand)' } : undefined}>
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div ref={gridRef} className="studio-grid items-start"
         style={{ '--col-left': `${widths.left}%`, '--col-mid': `${widths.mid}%` } as CSSProperties}>
         {/* ── Panel 1: original request + evidence highlight ─────────────── */}
-        <section ref={element => { panelRefs.current.input = element; }} id="studio-panel-input" aria-label="Original request panel" className={`studio-panel surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230] ${activePanel === 'input' ? 'is-active' : ''}`}>
+        <section id="studio-panel-input" aria-label="Original request panel" className={`studio-panel surface rounded-2xl border border-line bg-white p-5 shadow-card dark:border-slate-700 dark:bg-[#172230] ${mobileTab === 'input' ? 'is-active' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">1 · Original client message</h2>
@@ -369,6 +333,15 @@ export default function AnalysisStudioPage({
               <button onClick={() => onText('')} className="inline-flex items-center gap-1 font-semibold"><RotateCcw size={14} /> Clear</button>
             </div>
           </div>
+          {speechProvenance && (
+            <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+              Speech-derived text · reviewed before analysis · {speechProvenance.provider} · {speechProvenance.language}
+              {speechProvenance.edited ? ' · transcript corrected by reviewer' : ' · accepted as recognised'} · evidence quotes come from this approved version.
+            </p>
+          )}
+          <VoiceInput value={text} onChange={onVoiceText} locale={locale as LocaleCode}
+            preferredLocale={inputLocale === 'auto' ? undefined : inputLocale as LocaleCode}
+            onNotice={onNotice} disabled={busy} />
           <div className="mt-3 flex flex-wrap gap-2">
             <select aria-label="Load an example request" defaultValue=""
               onChange={e => { const s = SAMPLE_REQUESTS[Number(e.target.value)]; if (s) onText(s.text); e.currentTarget.value = ''; }}
@@ -397,14 +370,13 @@ export default function AnalysisStudioPage({
               </> : text || 'No message entered.'}
             </pre>
           </div>
-          <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="bottom" panelLabel="Message" />
         </section>
 
         <div className="studio-handle" aria-hidden="true"
           onPointerDown={() => { draggingRef.current = 'left'; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
         {/* ── Panel 2: analyzed requirements ─────────────────────────────── */}
-        <section ref={element => { panelRefs.current.requirements = element; }} id="studio-panel-requirements" aria-label="Requirements panel" className={`studio-panel space-y-5 ${activePanel === 'requirements' ? 'is-active' : ''}`}>
+        <section id="studio-panel-requirements" aria-label="Requirements panel" className={`studio-panel space-y-5 ${mobileTab === 'requirements' ? 'is-active' : ''}`}>
           {!analysis ? (
             <div className="surface rounded-2xl border border-dashed border-line bg-white p-8 text-center dark:border-slate-700 dark:bg-[#172230]">
               <Sparkles className="mx-auto mb-3 text-brand" size={28} />
@@ -449,14 +421,33 @@ export default function AnalysisStudioPage({
                 <p className="mb-3 mt-1 text-xs text-muted dark:text-slate-400">Every confirmed client item carries an exact, locally verified quotation.</p>
 
                 {analysis.detectedLanguage && analysis.detectedLanguage.code !== 'en' && (
-                  <div className="mb-3 rounded-lg border px-3 py-2 text-xs"
-                    style={{ borderColor: 'var(--warn-border, #f0b429)', background: 'var(--warn-bg, #fff7e6)' }}
-                    role="status">
-                    <strong>Detected language: {analysis.detectedLanguage.label}</strong>
-                    {analysis.detectedLanguage.mixed ? ' (mixed-language input).' : '.'} Extraction rules currently run on English only —
-                    requirements below come from English-compatible text, and untranslated quotation evidence is preserved as written.
-                    {t('i18n.extractionUnavailable')}
-                  </div>
+                  analysis.extractionLanguage === 'unsupported' ? (
+                    <div className="mb-3 rounded-lg border px-3 py-2 text-xs"
+                      style={{ borderColor: 'var(--warn-border, #f0b429)', background: 'var(--warn-bg, #fff7e6)' }}
+                      role="status">
+                      <strong>Detected language: {analysis.detectedLanguage.label}</strong>
+                      {analysis.detectedLanguage.mixed ? ' (mixed-language input).' : '.'} {' '}
+                      {t('i18n.extractionUnavailable')}
+                    </div>
+                  ) : analysis.detectedLanguage.romanised ? (
+                    <div className="mb-3 rounded-lg border px-3 py-2 text-xs"
+                      style={{ borderColor: 'var(--warn-border, #f0b429)', background: 'var(--warn-bg, #fff7e6)' }}
+                      role="status">
+                      <strong>Detected language: {analysis.detectedLanguage.label}</strong>
+                      {analysis.detectedLanguage.mixed ? ' with English words.' : '.'}{' '}
+                      Romanised spelling has no script-specific rule table, so the English rules ran on the original
+                      text. Figures and dates are still read; wording may be misread — check each quotation below.
+                    </div>
+                  ) : (
+                    <div className="mb-3 rounded-lg border px-3 py-2 text-xs"
+                      style={{ borderColor: 'var(--ok-border, #2f9e44)', background: 'var(--ok-bg, #ebfbee)' }}
+                      role="status">
+                      <strong>Detected language: {analysis.detectedLanguage.label}</strong>
+                      {analysis.detectedLanguage.mixed ? ' (mixed-language input).' : '.'}{' '}
+                      Extraction rules for this language ran on the original text —
+                      every quotation below is an exact excerpt with its source offset.
+                    </div>
+                  )
                 )}
 
                 <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -522,14 +513,13 @@ export default function AnalysisStudioPage({
               </section>
             </>
           )}
-          <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="bottom" panelLabel="Requirements" />
         </section>
 
         <div className="studio-handle" aria-hidden="true"
           onPointerDown={() => { draggingRef.current = 'mid'; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
         {/* ── Panel 3: requirement inspector + intelligence ───────────────── */}
-        <section ref={element => { panelRefs.current.inspector = element; }} id="studio-panel-inspector" aria-label="Evidence and intelligence panel" className={`studio-panel space-y-5 ${activePanel === 'inspector' ? 'is-active' : ''}`}>
+        <section id="studio-panel-inspector" aria-label="Evidence and intelligence panel" className={`studio-panel space-y-5 ${mobileTab === 'inspector' ? 'is-active' : ''}`}>
           {!analysis && (
             <div className="surface rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted dark:border-slate-700 dark:bg-[#172230] dark:text-slate-300">
               Analysis output — evidence, readiness, questions and risks — will appear here.
@@ -683,9 +673,28 @@ export default function AnalysisStudioPage({
               </section>
             </>
           )}
-          <StudioNavigation activePanel={activePanel} onSelect={setActivePanel} placement="bottom" panelLabel="Inspector" />
         </section>
       </div>
+      {/* P2-02: the same panel navigation repeated at the bottom of the long
+          studio, so a reviewer who has scrolled to the end does not have to
+          scroll back to the top to switch panel or leave the page. */}
+      <nav aria-label="Studio panels (bottom)" className="studio-footer-nav">
+        <div className="flex flex-wrap items-center gap-2">
+          {([['input', '1 · Message'], ['requirements', '2 · Requirements'], ['inspector', '3 · Inspector']] as const).map(([value, label]) => (
+            <button key={value} onClick={() => {
+              setMobileTab(value);
+              document.getElementById(`studio-panel-${value}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }} aria-current={mobileTab === value ? 'true' : undefined}
+              className="rounded-lg border border-line px-3 py-2 text-xs font-semibold dark:border-slate-600">
+              {label}
+            </button>
+          ))}
+          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="ml-auto inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold dark:border-slate-600">
+            <ChevronRight size={13} className="-rotate-90" /> Back to top
+          </button>
+        </div>
+      </nav>
       {analysis && (
         <p className="flex items-center gap-1 text-xs text-muted dark:text-slate-400">
           <ChevronRight size={13} /> Next: open the Brief editor to refine sections, checklist and exports.

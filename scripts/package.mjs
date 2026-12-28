@@ -11,6 +11,7 @@ archive.on('error', error => { throw error; });
 archive.pipe(output);
 archive.glob('**/*', {
   cwd: root,
+  dot: true,
   ignore: ['node_modules/**', 'dist/**', '.git/**', 'BriefReady-source.zip', 'playwright-report/**', 'test-results/**']
 });
 await archive.finalize();

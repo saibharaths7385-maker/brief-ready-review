@@ -16,6 +16,8 @@ export const hi: Record<string, string> = {
   'nav.deliverables': 'डिलिवरेबल्स',
   'nav.questions': 'स्पष्टीकरण प्रश्न',
   'nav.risks': 'जोखिम विश्लेषण',
+  'nav.conflicts': 'द्वंद्व केंद्र',
+  'nav.scope': 'दायरा परिवर्तन',
   'nav.projects': 'सहेजी गई परियोजनाएँ',
   'nav.settings': 'सेटिंग्स',
   'nav.more': 'अन्य',
@@ -127,7 +129,7 @@ export const hi: Record<string, string> = {
   'brief.label.notProvided': 'उपलब्ध नहीं',
   'brief.label.undecided': 'अनिर्णित',
   /* multilingual honesty */
-  'i18n.extractionUnavailable': 'यह अनुरोध समर्थित निष्कर्षण भाषाओं में से नहीं है (समर्थित: अंग्रेज़ी, हिन्दी, कन्नड)। कुछ भी निकाला नहीं गया — कृपया आवश्यकताएँ स्वयं दर्ज करें या समर्थित भाषा में अनुवाद चिपकाएँ।',
+  'i18n.extractionUnavailable': 'यह अनुरोध समर्थित निष्कर्षण भाषाओं में से नहीं है (समर्थित: अंग्रेज़ी, हिन्दी, कन्नड, मराठी, तेलुगु, तमिल, मलयालम)। कुछ भी निकाला नहीं गया — कृपया आवश्यकताएँ स्वयं दर्ज करें या समर्थित भाषा में अनुवाद चिपकाएँ।',
   'i18n.nothingExtracted': 'इस टेक्स्ट से अभी कोई आवश्यकता नहीं निकली — स्वयं दर्ज करें या विवरण बढ़ाएँ।',
   /* fixed clarification-question templates (missing details) */
   'missing.objective': 'इस परियोजना को क्या हासिल करना चाहिए?',

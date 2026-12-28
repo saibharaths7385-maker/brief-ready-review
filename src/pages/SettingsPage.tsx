@@ -4,7 +4,9 @@ import type { Project } from '../types';
 import { downloadText } from '../export';
 import { parseProjectImport } from '../storage/projectStore';
 import { LOCALES, useT } from '../i18n';
-import type { AppSettings, ThemeChoice, FontSize, FontStyle } from '../settings';
+import { COVERAGE_MATRIX, coverageDisclosure, coverageSummary, interfaceBadge } from '../i18n/coverage';
+import { formattingPreview, groupingStyle } from '../i18n/format';
+import { INPUT_LOCALE_AUTO, type AppSettings, type ThemeChoice, type FontSize, type FontStyle } from '../settings';
 
 const THEMES: Array<{ value: ThemeChoice; labelKey: string }> = [
   { value: 'light', labelKey: 'theme.light' },
@@ -88,7 +90,7 @@ export default function SettingsPage({
       <section className="card p-5">
         <h2 className="flex items-center gap-2"><Type size={17} style={{ color: 'var(--brand)' }} /> Typography</h2>
         <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>Choose your text size and style — applied everywhere instantly.</p>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
           <div>
             <p className="mb-1.5 text-xs font-bold uppercase" style={{ color: 'var(--fg-faint)' }}>{t('font.size')}</p>
             <div className="flex gap-2">
@@ -133,42 +135,67 @@ export default function SettingsPage({
             </select>
           </label>
           <label className="block text-sm">
+            <span className="mb-1.5 block text-xs font-bold uppercase" style={{ color: 'var(--fg-faint)' }}>{t('language.input')}</span>
+            <select id="settings-input-locale" className="select" value={settings.inputLocale} onChange={e => onSettings({ inputLocale: e.target.value })}
+              aria-describedby="settings-input-locale-hint">
+              <option value={INPUT_LOCALE_AUTO}>{t('language.auto')}</option>
+              {LOCALES.map(l => <option key={l.code} value={l.code}>{l.native} — {l.label}</option>)}
+            </select>
+            <span id="settings-input-locale-hint" className="mt-1 block text-[11px]" style={{ color: 'var(--fg-faint)' }}>
+              Client input language — seeds the microphone language and the expected script. It never overrides what the client actually wrote.
+            </span>
+          </label>
+          <label className="block text-sm">
             <span className="mb-1.5 block text-xs font-bold uppercase" style={{ color: 'var(--fg-faint)' }}>{t('language.brief')}</span>
             <select id="settings-brief-locale" className="select" value={settings.briefLocale} onChange={e => onSettings({ briefLocale: e.target.value })}>
               {LOCALES.map(l => <option key={l.code} value={l.code}>{l.native} — {l.label}</option>)}
             </select>
           </label>
         </div>
+        <p className="mt-2 text-[11px]" style={{ color: 'var(--fg-faint)' }} id="settings-languages-summary" data-testid="language-coverage-summary">
+          {coverageSummary()}
+        </p>
         <p className="mt-3 text-xs" style={{ color: 'var(--fg-muted)' }}>
-          {t('language.capability')} — honest per-language support, never a translated interface pretending to be a multilingual engine:
+          {t('language.capability')} — measured from the shipped catalogs, never a translated interface pretending to be a multilingual engine:
         </p>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs" id="language-coverage-table">
             <thead>
               <tr style={{ color: 'var(--fg-faint)' }}>
                 <th className="py-1 pr-3 font-bold uppercase">Language</th>
                 <th className="py-1 pr-3 font-bold uppercase">Interface</th>
                 <th className="py-1 pr-3 font-bold uppercase">Input detection</th>
-                <th className="py-1 font-bold uppercase">Extraction rules</th>
+                <th className="py-1 pr-3 font-bold uppercase">Extraction</th>
+                <th className="py-1 pr-3 font-bold uppercase">Voice</th>
+                <th className="py-1 font-bold uppercase">Numbers</th>
               </tr>
             </thead>
             <tbody>
-              {LOCALES.map(l => (
-                <tr key={l.code} style={{ borderColor: 'var(--line)' }}>
-                  <td className="py-1.5 pr-3 font-medium">{l.native}</td>
-                  <td className="py-1.5 pr-3" style={{ color: 'var(--ok)' }}>✓</td>
-                  <td className="py-1.5 pr-3" style={{ color: 'var(--ok)' }}>✓</td>
-                  <td className="py-1.5" style={{ color: l.capability === 'detection' ? 'var(--fg-faint)' : 'var(--ok)' }}>
-                    {l.capability === 'full' ? '✓ interface + extraction'
-                      : l.capability === 'extract' ? '✓ extraction (interface English)'
-                      : l.capability === 'ui' ? '◐ interface translated; no extraction'
-                      : '— detection only (script recognised)'}
+              {COVERAGE_MATRIX.map(row => (
+                <tr key={row.code} style={{ borderColor: 'var(--line)' }} data-testid={`coverage-${row.code}`}>
+                  <td className="py-1.5 pr-3 font-medium" dir={row.dir}>{row.native} <span style={{ color: 'var(--fg-faint)' }}>{row.label}</span></td>
+                  <td className="py-1.5 pr-3" style={{ color: row.interfaceLevel === 'full' ? 'var(--ok)' : 'var(--fg-muted)' }}>
+                    {interfaceBadge(row.code)} · {row.translatedKeys}/{row.totalKeys} ({row.interfacePercent}%)
                   </td>
+                  <td className="py-1.5 pr-3" style={{ color: 'var(--ok)' }}>✓</td>
+                  <td className="py-1.5 pr-3" style={{ color: row.extraction ? 'var(--ok)' : 'var(--fg-faint)' }}>
+                    {row.extraction ? '✓ rules' : '— verbatim only'}
+                  </td>
+                  <td className="py-1.5 pr-3" style={{ color: row.interpreter ? 'var(--ok)' : 'var(--fg-faint)' }}>
+                    {row.interpreter ? '✓ reads' : '— not claimed'}
+                  </td>
+                  <td className="py-1.5" style={{ color: 'var(--fg-muted)' }}>{groupingStyle(row.code)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-[11px]" style={{ color: 'var(--fg-faint)' }} data-testid="language-coverage-disclosure">
+          {coverageDisclosure(settings.locale)}
+        </p>
+        <p className="mt-1 text-[11px]" style={{ color: 'var(--fg-faint)' }} dir={settings.locale === 'ar' ? 'rtl' : 'ltr'}>
+          Preview: {formattingPreview(settings.locale)}
+        </p>
         <p className="mt-2 text-[11px]" style={{ color: 'var(--fg-faint)' }}>
           Original client quotations are always preserved in their source language and never machine-translated silently.
         </p>
@@ -199,7 +226,7 @@ export default function SettingsPage({
           <p>BriefReady uses deterministic regular expressions, context templates, and explicit scoring rules. It is not an LLM and makes no external network requests. A detected phrase is not proof that the client’s intent is complete.</p>
           <p>Confirmed requirements retain an exact source quotation and character offsets. If evidence cannot be validated, the requirement is not displayed as client-confirmed. Edited interpretations are marked user-edited; they do not overwrite the original message.</p>
           <p>Language coverage is intentionally limited and labelled per language above. Rules may miss paraphrases or misclassify context. Always review the source and edit the brief. The readiness score is information completeness, not project-success probability.</p>
-          <p>Contradiction detection, scope-change tracking, and processing client answers to regenerate the brief are reserved for Round 3 (docs/round3.md).</p>
+          <p>Requirement Conflict Intelligence (Conflict Center), the Scope Change Tracker (version snapshots and comparisons) and answer-driven brief regeneration are built in and covered by docs/round3-implementation.md. Review each conflict, change and proposal before sharing the brief — nothing is applied automatically.</p>
         </div>
       </section>
 

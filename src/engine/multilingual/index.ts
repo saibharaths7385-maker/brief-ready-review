@@ -4,7 +4,9 @@
  * planExtraction() inspects which scripts/languages the request actually
  * contains and decides what the engine may honestly run:
  *   - English-only           → legacy English rules (byte-stable)
- *   - Devanagari / Kannada   → language-specific rule tables (hi.ts / kn.ts)
+ *   - Devanagari / Kannada / Telugu / Tamil / Malayalam
+ *                            → language-specific rule tables
+ *                              (hi · kn · mr · te · ta · ml)
  *   - mixed                  → English rules + local rules, merged & deduped
  *   - unsupported            → NO fabricated analysis: no requirements, no
  *                              missing-information spam, no risk assessments,
@@ -21,26 +23,52 @@ import { makeEvidence } from '../evidence';
 import { makeId } from '../../utils/id';
 import { classifyClause, makeLocalRequirement, splitClauses, type Emit, type LocaleRules } from './rules';
 import { hi } from './hi';
+import { bn } from './bn';
+import { gu } from './gu';
+import { ar } from './ar';
+import { es } from './es';
+import { fr } from './fr';
+import { de } from './de';
 import { kn } from './kn';
+import { mr } from './mr';
+import { te } from './te';
+import { ta } from './ta';
+import { ml } from './ml';
 
 export type ExtractionMode = 'english' | 'local' | 'mixed' | 'unsupported';
 
+/** Every language with its own extraction table. */
+export const EXTRACTION_LANGUAGES = ['en', 'hi', 'kn', 'mr', 'te', 'ta', 'ml', 'bn', 'gu', 'ar', 'es', 'fr', 'de'] as const;
+export type ExtractionLanguage = typeof EXTRACTION_LANGUAGES[number];
+
 export interface ExtractionPlan {
   mode: ExtractionMode;
-  /** Extraction languages present: subsets of 'en' | 'hi' | 'kn' | 'mr'. */
+  /** Extraction languages present: subsets of 'en'|'hi'|'kn'|'mr'|'te'|'ta'|'ml'. */
   supported: string[];
   /** True when non-English scripts exist alongside (or instead of) English. */
   hasDevanagari: boolean;
   hasKannada: boolean;
+  hasTelugu: boolean;
+  hasTamil: boolean;
+  hasMalayalam: boolean;
   hasLatin: boolean;
-  /** True when some script has no rules at all (Tamil, Arabic, Bengali …). */
+  /** Latin-script language chosen by detection (es/fr/de) — never English. */
+  latinLanguage?: 'es' | 'fr' | 'de';
+  /** True when some script has no rules at all (Arabic, Bengali, Gujarati …). */
   hasUnsupportedScript: boolean;
 }
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 const KANNADA = /[\u0C80-\u0CFF]/;
-/** Scripts with detection but no extraction rules this round. */
-const OTHER_SCRIPTS = /[\u0600-\u06FF\u0B80-\u0BFF\u0D00-\u0D7F\u0980-\u09FF\u0A80-\u0AFF\u0A00-\u0A7F]/;
+const TELUGU = /[\u0C00-\u0C7F]/;
+const TAMIL = /[\u0B80-\u0BFF]/;
+const MALAYALAM = /[\u0D00-\u0D7F]/;
+/** Scripts with detection but no extraction rules yet (Arabic, Bengali, Gujarati, Gurmukhi). */
+const BENGALI = /[\u0980-\u09FF]/;
+const GUJARATI = /[\u0A80-\u0AFF]/;
+const ARABIC = /[\u0600-\u06FF]/;
+/** Scripts with no extraction rules (Gurmukhi and anything未 listed). */
+const OTHER_SCRIPTS = /[\u0A00-\u0A7F]/;
 const LATIN_WORD = /[A-Za-z]{3,}/;
 
 /**
@@ -53,26 +81,51 @@ export function planExtraction(text: string, docCode: string): ExtractionPlan {
      uses it too — only Devanagari LETTERS count as Hindi presence. */
   const hasDevanagari = DEVANAGARI.test(text.replace(/।/g, ''));
   const hasKannada = KANNADA.test(text);
+  const hasTelugu = TELUGU.test(text);
+  const hasTamil = TAMIL.test(text);
+  const hasMalayalam = MALAYALAM.test(text);
+  const hasBengali = BENGALI.test(text);
+  const hasGujarati = GUJARATI.test(text);
+  const hasArabic = ARABIC.test(text);
   const hasLatin = LATIN_WORD.test(text);
   const hasUnsupportedScript = OTHER_SCRIPTS.test(text);
 
   const supported: string[] = [];
   if (hasDevanagari) supported.push(docCode === 'mr' ? 'mr' : 'hi');
   if (hasKannada) supported.push('kn');
-  const englishish = docCode === 'en' || docCode === 'unknown';
-  if (hasLatin && (englishish || hasDevanagari || hasKannada)) supported.push('en');
+  if (hasTelugu) supported.push('te');
+  if (hasTamil) supported.push('ta');
+  if (hasMalayalam) supported.push('ml');
+  if (hasBengali) supported.push('bn');
+  if (hasGujarati) supported.push('gu');
+  if (hasArabic) supported.push('ar');
+  /* Latin text: English when the document looks English, or when it sits next to
+   * another script (mixed input). A Latin request detected as es/fr/de runs that
+   * language's own table instead of pretending to be English. */
+  const latinLanguage: 'es' | 'fr' | 'de' | undefined =
+    hasLatin && !hasDevanagari && !hasKannada && !hasTelugu && !hasTamil && !hasMalayalam &&
+    !hasBengali && !hasGujarati && !hasArabic && (docCode === 'es' || docCode === 'fr' || docCode === 'de')
+      ? docCode
+      : undefined;
+  if (latinLanguage) supported.push(latinLanguage);
+  /* Romanised Indian languages (Hinglish, Tanglish, Tenglish) carry Latin
+     letters but no Devanagari/Tamil/Telugu script, so the only rule table that
+     can match them is English. Detection already reported the language
+     honestly; extraction says which rules actually ran. */
+  const romanised = docCode === 'hi' || docCode === 'ta' || docCode === 'te' || docCode === 'kn'
+    || docCode === 'ml' || docCode === 'mr' || docCode === 'bn' || docCode === 'gu';
+  const englishish = docCode === 'en' || docCode === 'unknown' || (romanised && !latinLanguage);
+  if (hasLatin && (englishish || (supported.length > 0 && !latinLanguage))) supported.push('en');
 
-  if (supported.length === 0) {
-    return { mode: 'unsupported', supported, hasDevanagari, hasKannada, hasLatin, hasUnsupportedScript };
-  }
+  const flags = {
+    hasDevanagari, hasKannada, hasTelugu, hasTamil, hasMalayalam, hasLatin, hasUnsupportedScript,
+    ...(latinLanguage ? { latinLanguage } : {}),
+  };
+  if (supported.length === 0) return { mode: 'unsupported', supported, ...flags };
   const nonEnglish = supported.filter(l => l !== 'en');
-  if (nonEnglish.length === 0) {
-    return { mode: 'english', supported, hasDevanagari, hasKannada, hasLatin, hasUnsupportedScript };
-  }
-  if (supported.length === 1) {
-    return { mode: 'local', supported, hasDevanagari, hasKannada, hasLatin, hasUnsupportedScript };
-  }
-  return { mode: 'mixed', supported, hasDevanagari, hasKannada, hasLatin, hasUnsupportedScript };
+  if (nonEnglish.length === 0) return { mode: 'english', supported, ...flags };
+  if (supported.length === 1) return { mode: 'local', supported, ...flags };
+  return { mode: 'mixed', supported, ...flags };
 }
 
 /** Local (hi/kn) extraction over the full text with exact global offsets. */
@@ -222,15 +275,14 @@ export function runExtraction(text: string, plan: ExtractionPlan, sourceRef: str
     responsibilities.push(...resp);
     mergeStakeholders(stakeholders, extractStakeholders(text, resp));
   }
-  if (plan.supported.includes('hi') || plan.supported.includes('mr')) {
-    const local = extractLocal(text, hi, sourceRef);
-    dedupeMerge(requirements, local.requirements);
-    ambiguities.push(...local.ambiguities);
-    responsibilities.push(...local.responsibilities);
-    mergeStakeholders(stakeholders, local.stakeholders);
-  }
-  if (plan.supported.includes('kn')) {
-    const local = extractLocal(text, kn, sourceRef);
+  /* One table per language — Hindi rules are never applied to Marathi text. */
+  const tables: Array<[string, LocaleRules]> = [
+    ['hi', hi], ['mr', mr], ['kn', kn], ['te', te], ['ta', ta], ['ml', ml],
+    ['bn', bn], ['gu', gu], ['ar', ar], ['es', es], ['fr', fr], ['de', de],
+  ];
+  for (const [code, rules] of tables) {
+    if (!plan.supported.includes(code)) continue;
+    const local = extractLocal(text, rules, sourceRef);
     dedupeMerge(requirements, local.requirements);
     ambiguities.push(...local.ambiguities);
     responsibilities.push(...local.responsibilities);
@@ -240,10 +292,10 @@ export function runExtraction(text: string, plan: ExtractionPlan, sourceRef: str
 }
 
 /** Locale used for "was this topic mentioned?" checks — follows the INPUT. */
-export function inputMentionLocale(plan: ExtractionPlan): 'en' | 'hi' | 'kn' | 'mixed' {
+export function inputMentionLocale(plan: ExtractionPlan): string {
   const nonEn = plan.supported.filter(l => l !== 'en');
   if (plan.supported.includes('en') && nonEn.length > 0) return 'mixed';
-  if (nonEn.includes('kn') && nonEn.length === 1) return 'kn';
-  if (nonEn.length > 0) return 'hi'; // hi or mr (Devanagari)
+  if (nonEn.length === 1) return nonEn[0];
+  if (nonEn.length > 1) return 'mixed';
   return 'en';
 }

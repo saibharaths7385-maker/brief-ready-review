@@ -12,6 +12,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { detectLanguage, extractionSupported } from '../src/i18n/detect';
+import { EXTRACTION_LANGUAGES } from '../src/engine/multilingual';
 import { translate, translateOr, LOCALES, capabilityLabel } from '../src/i18n';
 import { analyzeRequest } from '../src/engine/analyze';
 import { createBrief } from '../src/services/brief';
@@ -25,6 +26,9 @@ const KANNADA_REQUEST =
   'ಲಾಗಿನ್ ಮತ್ತು ಹುಡುಕಾಟ ಇರಬೇಕು। ಬಜೆಟ್ ₹40,000 ವರೆಗೆ। ಕೊನೆಯ ದಿನಾಂಕ 15 ಮಾರ್ಚ್ 2027।';
 const TAMIL_REQUEST = 'மாணவர்களுக்கான வருகை பதிவு அமைப்பு தேவை.';
 const BENGALI_REQUEST = 'শিক্ষকদের জন্য একটি উপস্থিতি ট্র্যাকিং সিস্টেম তৈরি করতে হবে।';
+/* Gurmukhi has no extraction table: it is the language used to prove the
+   honest "unsupported" path is still intact after bn/gu/ar/es/fr/de were added. */
+const PUNJABI_REQUEST = 'ਸਾਨੂੰ ਵਿਦਿਆਰਥੀਆਂ ਲਈ ਹਾਜ਼ਰੀ ਟ੍ਰੈਕਿੰਗ ਸਿਸਟਮ ਚਾਹੀਦਾ ਹੈ।';
 const ARABIC_REQUEST = 'نحتاج إلى متجر إلكتروني لبيع المنتجات.';
 const SPANISH_REQUEST = 'Necesito una tienda en línea para clientes con precio y fecha de entrega.';
 
@@ -51,8 +55,13 @@ describe('language detection (M13 multilingual)', () => {
     expect(extractionSupported('hi')).toBe(true);
     expect(extractionSupported('kn')).toBe(true);
     expect(extractionSupported('mr')).toBe(true);
-    expect(extractionSupported('ta')).toBe(false);
-    expect(extractionSupported('ar')).toBe(false);
+    /* Every language with a rule table is extraction-supported. The final round
+       added bn, gu, ar, es, fr and de — the list is asserted in full so a table
+       can never be added without wiring it in. */
+    for (const code of EXTRACTION_LANGUAGES) expect(extractionSupported(code), code).toBe(true);
+    expect(EXTRACTION_LANGUAGES).toHaveLength(13);
+    /* Gurmukhi still has no table: the honest path must stay reachable. */
+    expect(extractionSupported('pa')).toBe(false);
   });
 
   it('flags mixed-language input instead of picking one language silently', () => {
@@ -79,15 +88,21 @@ describe('language detection (M13 multilingual)', () => {
         expect(['full', 'extract']).toContain(l.capability);
       }
     }
-    expect(LOCALES.find(l => l.code === 'ta')?.capability).toBe('detection');
-    expect(LOCALES.find(l => l.code === 'es')?.capability).toBe('detection');
+    for (const code of ['mr', 'te', 'ta', 'ml', 'bn', 'gu', 'ar', 'es', 'fr', 'de']) {
+      expect(LOCALES.find(l => l.code === code)?.capability, code).toBe('extract');
+    }
+    /* No locale may claim a capability the engine cannot back up. */
+    for (const locale of LOCALES) {
+      const claimsExtraction = locale.capability === 'full' || locale.capability === 'extract';
+      expect(extractionSupported(locale.code), locale.code).toBe(claimsExtraction);
+    }
   });
 });
 
-describe('unsupported languages (honest empty analysis)', () => {
+describe('unsupported languages (honest empty analysis, Punjabi)', () => {
   it('returns an empty analysis with one clear notice — no fabricated risks', () => {
-    const analysis = analyzeRequest(TAMIL_REQUEST, null, 'ref-ta', 'en');
-    expect(analysis.detectedLanguage?.code).toBe('ta');
+    const analysis = analyzeRequest(PUNJABI_REQUEST, null, 'ref-pa', 'en');
+    expect(analysis.detectedLanguage?.code).toBe('pa');
     expect(analysis.extractionLanguage).toBe('unsupported');
     expect(analysis.requirements.filter(r => r.source === 'client')).toHaveLength(0);
     expect(analysis.missing).toHaveLength(0);
@@ -98,7 +113,8 @@ describe('unsupported languages (honest empty analysis)', () => {
     expect(analysis.responsibilities).toHaveLength(0);
     expect(analysis.readiness.score).toBe(0);
     expect(analysis.readiness.disclaimer).toContain('unsupported input language');
-    expect(analysis.readiness.disclaimer).toContain('Kannada');
+    expect(analysis.readiness.disclaimer).toContain('Bengali');
+    expect(analysis.readiness.disclaimer).toContain('German');
     const notice = analysis.questions.filter(q => q.priority === 'critical');
     expect(notice).toHaveLength(1);
     expect(notice[0].text).toContain('not in a supported extraction language');
@@ -106,7 +122,7 @@ describe('unsupported languages (honest empty analysis)', () => {
   });
 
   it('keeps the English notice wording when the brief language is English', () => {
-    const analysis = analyzeRequest(TAMIL_REQUEST, null, 'ref-ta-en', 'en');
+    const analysis = analyzeRequest(PUNJABI_REQUEST, null, 'ref-pa-en', 'en');
     const notice = analysis.questions.find(q =>
       q.text.includes('not in a supported extraction language'));
     expect(notice?.text).toContain('Nothing was extracted');
@@ -114,7 +130,7 @@ describe('unsupported languages (honest empty analysis)', () => {
   });
 
   it('translates the notice when the report language is Hindi', () => {
-    const analysis = analyzeRequest(TAMIL_REQUEST, null, 'ref-ta-hi', 'hi');
+    const analysis = analyzeRequest(PUNJABI_REQUEST, null, 'ref-pa-hi', 'hi');
     const notice = analysis.questions.find(q => q.text.includes('अनुवाद'));
     expect(notice?.priority).toBe('critical');
   });
@@ -282,7 +298,10 @@ describe('Hindi translation of questions and brief (with honest fallback)', () =
     expect(ar.language).toBe('ar');
     // no Arabic catalog this round → titles fall back to English, not to raw keys
     expect(ar.sections[0].title).toBe('Objective');
-    expect(translate('fr', 'nav.analysis')).toBe('Analysis studio');
+    /* French carries the translated core shell; a key it has not authored
+       still falls back to English rather than showing a raw key. */
+    expect(translate('fr', 'nav.analysis')).toBe('Studio d’analyse');
+    expect(translateOr('fr', 'brief.section.budget', 'Budget')).toBe('Budget');
     expect(translate('hi', 'nav.analysis')).toBe('विश्लेषण स्टूडियो');
     expect(translateOr('hi', 'no.such.key', 'fallback text')).toBe('fallback text');
   });

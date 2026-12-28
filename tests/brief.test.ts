@@ -116,12 +116,52 @@ describe('user-edit preservation across re-analysis', () => {
     expect(afterRemoval.length).toBe(generated.length - 1);
   });
 
-  it('mergeTasks preserves user check-state and wording across regeneration', () => {
+  /**
+   * Final-round checklist semantics (replaces the old "keep the old wording
+   * forever" expectation, which is exactly the stale-checklist bug):
+   *  - an unchanged requirement keeps its tick and any user note;
+   *  - a reworded requirement takes the NEW wording and loses its tick;
+   *  - a removed requirement takes its task with it;
+   *  - tasks the user added by hand survive.
+   */
+  it('mergeTasks keeps completion only while the requirement is unchanged', () => {
     const generated = createChecklist(original);
-    const customised = generated.map((t, i) => i === 0 ? { ...t, done: true, title: 'renamed by user' } : t);
-    const merged = mergeTasks(customised, createChecklist(original));
+    const ticked = generated.map((t, i) => i === 0 ? { ...t, done: true, userNote: 'verified in the demo call' } : t);
+    const merged = mergeTasks(ticked, createChecklist(original));
     expect(merged[0].done).toBe(true);
-    expect(merged[0].title).toBe('renamed by user');
+    expect(merged[0].userNote).toBe('verified in the demo call');
+    expect(merged[0].invalidated).toBeFalsy();
+  });
+
+  it('a reworded requirement refreshes the task wording and resets completion', () => {
+    const slow = analyzeRequest('The page must load within 2 seconds.', null, 'm', 'en');
+    const fast = analyzeRequest('The page must load within 1 second.', null, 'm', 'en');
+    const before = createChecklist(slow).map(t => ({ ...t, done: true, userNote: 'checked on staging' }));
+    expect(before.length).toBeGreaterThan(0);
+
+    const after = mergeTasks(before, createChecklist(fast));
+    expect(after[0].title).toContain('1 second');
+    expect(after[0].title).not.toContain('2 seconds');
+    expect(after[0].done).toBe(false);
+    expect(after[0].invalidated).toBe(true);
+    expect(after[0].previousWording).toContain('2 seconds');
+    /* The note is the reviewer's, not the engine's — always preserved. */
+    expect(after[0].userNote).toBe('checked on staging');
+  });
+
+  it('a removed requirement removes its derived task; manual tasks survive', () => {
+    const two = analyzeRequest('The site needs a login page. The site needs a search page.', null, 'm', 'en');
+    const one = analyzeRequest('The site needs a login page.', null, 'm', 'en');
+    const manual = {
+      id: 'task-manual', title: 'Ask the client for brand assets', description: 'Added by the reviewer',
+      classification: 'suggested' as const, priority: 'low' as const,
+      verificationCondition: 'Client replies', done: true, userAdded: true,
+    };
+    const before = [...createChecklist(two), manual];
+    const after = mergeTasks(before, createChecklist(one));
+    expect(after.length).toBe(createChecklist(one).length + 1);
+    expect(after.some(t => t.title.toLowerCase().includes('search'))).toBe(false);
+    expect(after.some(t => t.id === 'task-manual' && t.done)).toBe(true);
   });
 
   it('a user-edited brief is flagged so regeneration will not overwrite it', () => {

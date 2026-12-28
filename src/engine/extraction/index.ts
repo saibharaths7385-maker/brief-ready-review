@@ -1,5 +1,8 @@
 import type { ConditionKind, Requirement, RequirementCategory, RequirementStatus } from '../../types';
-import { classifyRequirementStatus, hasApprovalLanguage, hasConditionalLanguage, hasOperationalLanguage, hasOptionalLanguage, conditionClause } from '../classification';
+import {
+  classifyRequirementStatus, hasApprovalLanguage, hasConditionalLanguage, hasOperationalLanguage,
+  hasOptionalLanguage, hasProposedLanguage, hasDeferredLanguage, hasUndecidedLanguage, conditionClause,
+} from '../classification';
 import { makeEvidence, isEvidenceSemanticSupport } from '../evidence';
 import { makeId } from '../../utils/id';
 
@@ -46,7 +49,7 @@ const technologyPattern = new RegExp('\\b(?:' + [...TECHNOLOGIES]
   .map(s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('|') + ')\\b', 'gi');
 
 /** Fix D: wording that rejects or excludes something. */
-const NEGATION_PATTERN = /\b(?:not|never|no|without|excluding|exclude|no need for|must not|do not|don't|cannot|can't|instead of|rather than|rather)\b/i;
+const NEGATION_PATTERN = /\b(?:not|never|no|nobody|no one|none|without|excluding|exclude|no need for|must not|do not|don't|cannot|can't|instead of|rather than|rather)\b/i;
 
 interface ReqModifiers {
   deferred?: boolean;
@@ -74,7 +77,12 @@ function addRequirement(
   if (!cleanText) return;
   const key = category + '|' + cleanText.toLowerCase() + '|' + clause.start;
   if (output.some(item => item.id === key)) return;
-  const status = statusOverride ?? classifyRequirementStatus(category, cleanText);
+  let status = statusOverride ?? classifyRequirementStatus(category, cleanText);
+  /* Undecided wording ("TBD", "we haven't decided") can never yield a confirmed
+     requirement, whatever category the clause happened to match. */
+  if (!statusOverride && hasUndecidedLanguage(clause.text)) {
+    status = 'unclear';
+  }
   /* Module 3: operational conditions and approval gates are distinguished. */
   const approval = hasApprovalLanguage(clause.text);
   const operational = hasOperationalLanguage(clause.text);
@@ -90,6 +98,10 @@ function addRequirement(
     conditional,
     source: 'client'
   };
+  /* Possibility/deferral are recorded, never dropped: a "might", "could" or
+     "phase two" item stays visible in the brief as not-yet-committed. */
+  if (hasProposedLanguage(clause.text)) requirement.proposed = true;
+  if (hasDeferredLanguage(clause.text)) requirement.deferred = true;
   if (conditional) {
     requirement.conditionKind = approval ? 'approval' : 'operational';
     const condition = conditionClause(clause.text);
@@ -161,12 +173,19 @@ const DATE =
   `(?:\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}` +
   `|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?` +
   `|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTHS})(?:\\s+\\d{4})?` +
+  `|(?:${MONTHS})\\s+\\d{4}` +
   `|(?:${MONTHS})\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s+\\d{4})?` +
   `|${WEEKDAYS}` +
   `|end of [a-z]+` +
   `|next [a-z]+)`;
 const timelinePattern = new RegExp(
-  '\\b(?:by|before|until|till|on|within|in|deadline(?:\\s+is)?|due(?:\\s+by)?|launch(?:\\s+by)?|deliver(?:\\s+by)?|finish(?:\\s+by)?|complete(?:\\s+by)?|ready(?:\\s+by)?)' +
+  '\\b(?:by|before|until|till|on|within|in'
+  + '|deadline(?:\\s+(?:is|date|day))?|due(?:\\s+(?:by|on|date))?'
+  + '|launch(?:\\s+(?:by|on|is|date|target|day))*(?:\\s+is)?'
+  + '|deliver(?:\\s+(?:by|on|date|is))?|finish(?:\\s+(?:by|on|is))?|complete(?:\\s+(?:by|on|is))?|ready(?:\\s+(?:by|on|is))?'
+  + '|live(?:\\s+(?:by|on|is))?|go(?:ing)?[- ]live(?:\\s+(?:by|on))?|start(?:s|ing)?(?:\\s+(?:by|on|is))?'
+  + '|plann(?:ed|ing)(?:\\s+for)?|schedul(?:ed|ing)(?:\\s+for)?|target(?:ed|ing)?(?:\\s+for)?|expects?(?:\\s+to\\s+launch)?(?:\\s+by|\\s+in|\\s+for)?'
+  + '|launch(?:es|ed|ing)?(?:\\s+(?:by|on|in|for|is))?)' +
   '[\\s:]+' +
   `(?:${DURATION}|${DATE})\\b`,
   'i'
@@ -180,8 +199,8 @@ const NUM = String.raw`\d[\d,]*(?:\.\d+)?`;
 const CUR_SYMBOL = String.raw`[$€£₹]`;
 const CUR_ALNUM = String.raw`(?:USD|INR|EUR|GBP|AUD|CAD|JPY|AED|rupees?|dollars?|euros?|pounds?|crore|lakh)`;
 const APPROX = String.raw`(?:(?:approximately|approx\.?|around|about|roughly|near)\s+)?`;
-const LIMIT_PREFIX = String.raw`(?:(?:maximum|max\.?|up to|no more than|at most|capped at|minimum|min\.?|at least|no less than|between)\s+)?`;
-const AMOUNT_UNIT = String.raw`(?:${CUR_SYMBOL}\s*${NUM}(?:\s*(?:k|K|m|M|thousand|million))?|${CUR_ALNUM}\s*${NUM}|${NUM}\s*${CUR_ALNUM})`;
+const LIMIT_PREFIX = String.raw`(?:(?:maximum|max\.?|up to|no more than|not more than|at most|capped at|ceiling of|limit of|minimum|min\.?|at least|no less than|not less than|under|below|less than|within|not exceed|no greater than|between)\s+)?`;
+const AMOUNT_UNIT = String.raw`(?:${CUR_SYMBOL}\s*${NUM}(?:\s*(?:k|K|m|M|thousand|million)(?![a-zA-Z]))?|${CUR_ALNUM}\s*${NUM}|${NUM}\s*${CUR_ALNUM})`;
 const RANGE = String.raw`(?:${AMOUNT_UNIT}\s*(?:to|through|-|–|and)\s*${AMOUNT_UNIT}|${NUM}\s*(?:to|through|-|–|and)\s*${NUM}\s*${CUR_ALNUM})`;
 const RECURRING = String.raw`(?:\s*(?:per|each|a)\s*(?:month|year|week|quarter|hour|day)|\s*\/\s*(?:mo|month|yr|year|wk|week)|\s+monthly|\s+annually)?`;
 const moneyPattern = new RegExp(`${LIMIT_PREFIX}${APPROX}(?:${RANGE}|${AMOUNT_UNIT})${RECURRING}`, 'i');
@@ -288,8 +307,109 @@ function applyCommercial(output: Requirement[], original: string, sourceRef: str
   }
 }
 
+
+/**
+ * The recurrence cue that belongs to THIS figure.
+ *
+ * Reading the whole clause made "Our budget is ₹60,000 including the ₹9,000
+ * annual domain renewal" describe the ₹60,000 build budget as a yearly cost.
+ * A cue only counts when it directly follows the figure ("₹2,000 per month",
+ * "₹9,000 annual") or is part of the matched amount itself.
+ */
+function recurringNear(text: string, moneyPhrase?: string): string | undefined {
+  const RECUR = /(?:per|each|every|a)\s+(?:month|year|week|quarter|day)|monthly|annually|annual|yearly|\/\s*(?:mo|month|yr|year)\b/i;
+  if (moneyPhrase) {
+    const own = moneyPhrase.match(RECUR);
+    if (own) return own[0].trim();
+    const idx = text.indexOf(moneyPhrase);
+    if (idx >= 0) {
+      const tail = text.slice(idx + moneyPhrase.length);
+      const next = tail.match(/^\s*(?:per|each|every|a)\s+(?:month|year|week|quarter|day)\b|^\s*(?:monthly|annually|annual|yearly)\b|^\s*\/\s*(?:mo|month|yr|year)\b/i);
+      if (next) return next[0].trim();
+    }
+    return undefined;
+  }
+  return text.match(RECUR)?.[0]?.trim();
+}
+
 /** Epistemic markers express *undecidedness*, not exclusion and not confirmation. */
-const EPISTEMIC_PATTERN = /\b(?:not decided|not sure|undecided|no idea|haven't decided|hasn't decided|not known|yet to decide|unclear)\b/i;
+const EPISTEMIC_PATTERN = /\b(?:not decided|not sure|undecided|no idea|haven't decided|hasn't decided|not known|yet to decide|unclear|tbd)\b/i;
+
+/**
+ * A negation word inside a *limit* phrase ("no more than ₹20,000", "no later than
+ * June") bounds a positive commitment; it does not rule anything out. Before this
+ * guard, "Spend no more than ₹20,000 on the website" produced a budget AND an
+ * exclusion carrying the same words, so the ceiling appeared twice — once as an
+ * approved figure and once as something the client had forbidden.
+ */
+const LIMIT_PHRASE = /\b(?:no more than|not more than|no less than|no later than|no fewer than|no earlier than|do not exceed|does not exceed|not exceed|not exceeding|nothing more than)\b/gi;
+
+function isNonNegatingLimit(text: string): boolean {
+  if (!NEGATION_PATTERN.test(text)) return false;
+  const stripped = text.replace(LIMIT_PHRASE, ' ');
+  return !NEGATION_PATTERN.test(stripped);
+}
+
+/**
+ * A sentence fragment that only qualifies the previous statement ("…, but not
+ * essential", "…, and optional"). It must not become an exclusion of its own: the
+ * thing it qualifies was just asked for.
+ */
+const BARE_OPTIONAL_TAIL = /^(?:but\s+|and\s+|,\s*)?(?:it'?s\s+|it is\s+|that'?s\s+)?(?:not\s+(?:essential|required|necessary|critical|a priority|a requirement|mandatory|needed)|optional|nice\s+to\s+have|a\s+bonus|a\s+maybe|not\s+important)\b[\s.!?,]*$/i;
+
+/**
+ * Nouns that name the deliverable itself, not a feature of it. Matched exactly:
+ * "an application form" is a feature, while "application" alone is the product,
+ * and a prefix match silently deleted list items that merely started with one of
+ * these words (\\"Job listings and an application form are required\\" lost the form).
+ */
+const PLATFORM_NOUNS = /^(?:website|web\s?site|site|app|application|platform|system|tool|software|webpage|web\s+page|dashboard)$/i;
+
+/** Who a capability belongs to, so "customers can …" is a feature, not an audience note. */
+const ACTOR = '(?:customers?|clients?|patients?|users?|members?|visitors?|staff|students?|people|guests?|applicants?|candidates?|parents?|owners?|admins?|teachers?|volunteers?|diners?|shoppers?)';
+
+function capabilityTail(text: string): string | undefined {
+  const match = text.match(new RegExp(
+    `\\b(?:where|which|that|so that|allowing|letting)?\\s*(?:our\\s+|their\\s+|your\\s+|the\\s+|its\\s+)?${ACTOR}\\s+`
+    + `(?:can|could|will be able to|are able to|should be able to|must be able to|need to be able to|is able to)\\s+(.{3,160})`,
+    'i',
+  ));
+  return match?.[1]?.trim();
+}
+
+/** Splits "see the menu and place orders" into two capability statements. */
+function splitCapabilities(tail: string): string[] {
+  const parts = tail
+    .split(/\s+and\s+(?:then\s+)?|;\s*|\s*,\s*/i)
+    .map(part => part.trim().replace(/[.!?;]+$/, ''))
+    .filter(part => part.split(/\s+/).length >= 2 && part.length <= 120);
+  return parts.length ? parts : [tail.trim().replace(/[.!?;]+$/, '')];
+}
+
+/** A ", … and …" noun list attached to want/need/require. */
+function wantListObjects(text: string): string[] | undefined {
+  /* "We still need to decide who supplies the logo files" and "we have not
+     decided who reviews them" are undecided ownership, not a feature list; and
+     a list must not run across a new subject ("…, and we have …"). */
+  if (/\b(?:decide|decided|undecided|tbd|not sure|unclear|planned|proposed|deferred|later)\b/i.test(text)) return undefined;
+  /* "Admins need inventory management" is a role-need statement: the role rule
+     records it with the role as stakeholder, and a plain feature list here would
+     strip that provenance. */
+  if (/^\s*(?:Administrators?|Admins?|Managers?|Users?|Customers?|Employees?|Students?|Teachers?|Developers?|Suppliers?|Clients?|Staff|Agents?|Operators?|Designers?|Writers?|Vendors?|Owners?|Supervisors?|Doctors?|Patients?|Accountants?|Directors?|Executives?|Receptionists?)\b/i.test(text)) return undefined;
+  const match = text.match(/\b(?:wants?|needs?|requires?|asks? for|asked for|would like|are after|is after)\b\s+(.{3,180})$/i);
+  if (!match) return undefined;
+  const items = match[1]
+    .replace(/[.!?]+$/, '')
+    .split(/\s+and\s+(?:we|i|they|the (?:client|team|vendor)|he|she)\b.*$/i)[0]
+    .split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s+plus\s+/i)
+    .map(item => item.trim().replace(/^(?:a|an|the|some)\s+/i, '').replace(/[.;,]+$/, '').trim())
+    .filter(item => item.length > 1 && item.split(/\s+/).length <= 8)
+    .filter(item => !PLATFORM_NOUNS.test(item));
+  if (!items.length) return undefined;
+  /* A single word ("software") is a goal noun, not a feature list. */
+  if (items.length === 1 && items[0].split(/\s+/).length < 2) return undefined;
+  return items;
+}
 
 /**
  * Index where the negation's scope begins. Normally the negation word itself
@@ -332,7 +452,12 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
     const makeObject = new RegExp(`\\bmake\\s+(?:a|an|the)?\\s*(?:${MAKE_NOUNS})\\b`, 'i').test(text);
     const needNoun = new RegExp(
       '\\b(?:I|we)\\s+(?:need|want|am looking for|are looking for)\\s+(?:a|an|the)?\\s*(?:[\\w-]+\\s+){0,3}(?:' + NEED_NOUNS + ')\\b', 'i').test(text);
-    if (objectiveVerb || makeObject || needNoun) {
+    /* Romanised need-verbs (Hinglish "chahiye", Tanglish "venum", Tenglish
+       "kavali", Hindi "banana hai") state an objective exactly as "we need"
+       does. Without this, a romanised request that carries no English need
+       phrase produced no requirements at all. */
+    const romanisedNeed = /\b(?:chahiye|chahiya|chaiye|venum|vendum|kavali|kavale|banana hai|karna hai|banana hoga)\b/i.test(text);
+    if (objectiveVerb || makeObject || needNoun || romanisedNeed) {
       addRequirement(output, original, clause, 'objective', text, sourceRef, 'A project or product objective is stated explicitly in the source clause.');
     }
 
@@ -353,7 +478,7 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
         'The source identifies an audience or user group.');
     }
 
-    if (/\b(?:iOS|Android|web browser|desktop|mobile web|cross[- ]platform|platform:)\b/i.test(text)) {
+    if (/\b(?:iOS|Android|web browser|desktop|mobile web|cross[- ]platform|platform:|phones?|smartphones?|tablets?|mobile devices?|ipads?)\b/i.test(text)) {
       addRequirement(output, original, clause, 'platform', text, sourceRef,
         'The source names a platform or device target.');
     }
@@ -407,8 +532,35 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
     }
 
     const recurring = text.match(/\b(?:hourly|daily|weekly|bi-?weekly|monthly|quarterly|annually|nightly|every\s+\d+\s+(?:minutes?|hours?|days?|weeks?|months?))\b/i)?.[0];
+    /* The head of a "… with a, b, c" list states the thing itself: "The site
+       needs a contact form with name, phone and message" asked for a contact
+       form, yet only the three fields were kept (measured: the contact-form
+       marker was missing in all fifteen English requests that contain it). */
+    const listIntroMatch = text.match(/\b(?:must include|should include|includes?|including|must have|should have|with)\s+/i);
+    if (listIntroMatch && listIntroMatch.index && listIntroMatch.index > 6) {
+      const head = text.slice(0, listIntroMatch.index).trim().replace(/[,.]+$/, '');
+      const headObject = head.match(/\b(?:a|an|the)?\s*([\w-]+(?:\s+[\w-]+)?)\s*$/i)?.[1] ?? '';
+      const headIsRequest = /\b(?:needs?|requires?|must|should|wants?|includes?|provide|add)\b/i.test(head);
+      if (headIsRequest && head.length <= 120 && head.split(/\s+/).length >= 2) {
+        addRequirement(output, original, clause, /\b(?:pages?|screens?|homepage|landing)\b/i.test(headObject) ? 'pages' : 'features', head, sourceRef,
+          'The head of an explicit list states the capability the list describes; the original clause is retained as evidence.');
+      }
+    }
+
     const listItems = splitFeatureList(text);
-    for (const item of listItems) {
+    /* "Budget is 150000 rupees including hosting" — the tail after
+       including/inclusive of/covering/plus is commercial scope, not a product
+       feature (B-39). Without this guard the same sentence produced a budget
+       requirement AND a "hosting" feature, which is exactly the confusion the
+       commercial rules exist to prevent. */
+    const commercialTail = text.match(/\b(?:including|inclusive of|covering|plus|which includes?)\b/i);
+    const listItemsToKeep = commercialTail && moneyPattern.test(text)
+      ? listItems.filter(item => {
+          const index = text.toLowerCase().indexOf(item.toLowerCase());
+          return index >= 0 && index < (commercialTail.index ?? 0);
+        })
+      : listItems;
+    for (const item of listItemsToKeep) {
       const category: RequirementCategory = /\b(?:pages?|screens?|homepage|landing|checkout)\b/i.test(item)
         ? 'pages' : 'features';
       addRequirement(output, original, clause, category, item, sourceRef,
@@ -416,11 +568,109 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
         undefined, recurring ? { recurring } : undefined);
     }
 
-    const hasExplicitAction = /\b(?:must|should|needs? to|has to|allows?|enables?|supports?|displays?|shows?|tracks?|saves?|sends?|uploads?|search(?:es)?|filters?|exports?|books?|schedules?|manages?)\b/i.test(text);
+    /* ---- capability statements ------------------------------------------
+       "a website where customers can see the daily menu and place pickup
+       orders" stated two features and produced none: the audience rule saw a
+       user group and the functional rule needed a modal verb on "must/should".
+       The capability tail is now split and recorded per capability. */
+    const capability = capabilityTail(text);
+    if (capability) {
+      for (const part of splitCapabilities(capability)) {
+        const rel = text.toLowerCase().indexOf(part.toLowerCase());
+        const capClause: Clause = rel >= 0
+          ? { text: text.slice(rel, rel + part.length), start: clause.start + rel, end: clause.start + rel + part.length }
+          : clause;
+        addRequirement(output, original, capClause, 'features', part, sourceRef,
+          'A named user capability is stated ("customers can …"); recorded as a feature of the product.');
+      }
+    }
+
+    /* ---- want/need + noun list ------------------------------------------
+       "A dental clinic wants online appointment booking, insurance information
+       pages and a contact form." named three things; the list splitter needed an
+       include/with intro, so the whole sentence produced only a budget. */
+    const wantObjects = wantListObjects(text);
+    if (wantObjects && wantObjects.length >= 1) {
+      for (const object of wantObjects) {
+        const rel = text.toLowerCase().indexOf(object.toLowerCase());
+        const itemClause: Clause = rel >= 0
+          ? { text: text.slice(rel, rel + object.length), start: clause.start + rel, end: clause.start + rel + object.length }
+          : clause;
+        const category: RequirementCategory = /\b(?:pages?|screens?|homepage|landing|checkout)\b/i.test(object)
+          ? 'pages' : 'features';
+        addRequirement(output, original, itemClause, category, object, sourceRef,
+          'A requested item is named after want/need/require; recorded as a feature or page of the product.',
+          undefined, recurring ? { recurring } : undefined);
+      }
+    }
+
+    /* ---- "X and Y are required", "Phase one is X and Y" ------------------
+       The list is stated with the verb in the passive, or as a phase summary;
+       neither carried a want/need verb, so both lists were lost. */
+    const paymentish = PAYMENT_METHOD.test(text)
+      || /\b(?:cash on delivery|COD|payment|payments|invoice|billing|refund|deposit)\b/i.test(text);
+    /* Only a genuine *list* is expanded here: a single subject ("Search is
+       required") is already carried by the verb rules below, and expanding it
+       produced a second, bare requirement for the same sentence. */
+    let passiveList: RegExpMatchArray | null = null;
+    let passiveIsList = false;
+    if (!paymentish) {
+      passiveList = text.match(/^\s*(.{3,160}?)\s+(?:is|are)\s+(?:required|needed|essential|in scope|part of the scope)\b/i);
+      if (passiveList) {
+        /* A list ("X and Y are required") or a named deliverable ("A booking
+           form is required"). A single bare word ("Search is required") is
+           already carried by the verb rules below, so expanding it produced a
+           duplicate requirement for the same sentence. */
+        const subject = passiveList[1].trim().replace(/^(?:a|an|the|some)\s+/i, '');
+        passiveIsList = /,|\band\b/i.test(subject) || subject.split(/\s+/).length >= 2;
+      } else {
+        passiveList = text.match(/^\s*phase\s+(?:one|two|1|2|\w+)\s+(?:is|will be|includes)\s+(.{3,160})$/i)
+          ?? text.match(/^\s*(?:the\s+)?(?:core\s+)?(?:site|website|app|application|platform|portal|product|build)\s+(?:is|will be|includes|will include)\s+(.{3,160})$/i);
+        passiveIsList = !!passiveList;
+      }
+    }
+    if (passiveList && passiveIsList) {
+      const listSource = passiveList[1];
+      const parts = listSource.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i)
+        .map(part => part.trim().replace(/^(?:a|an|the|some)\s+/i, ''))
+        .filter(part => part.split(/\s+/).length >= 1 && part.length > 2 && !PLATFORM_NOUNS.test(part));
+      for (const part of parts) {
+        const category: RequirementCategory = /\b(?:pages?|screens?|homepage|landing|checkout)\b/i.test(part) ? 'pages' : 'features';
+        addRequirement(output, original, clause, category, part, sourceRef,
+          'Named as required scope in the original sentence; recorded as a feature or page.');
+      }
+    }
+
+    /* ---- optional head ---------------------------------------------------
+       "A receipt emailed to the customer would be nice, but not essential."
+       The optional marker sat in the head and the tail ("not essential") was
+       the only thing kept, as an exclusion. The head is the request. */
+    if (hasOptionalLanguage(text) && !output.some(r => r.evidence && r.evidence.start >= clause.start && r.evidence.end <= clause.end)) {
+      /* The head is everything before the phrase that makes it optional:
+         "An SMS reminder would be nice to have if there is budget left" →
+         "An SMS reminder". Stripping phrase by phrase used to leave fragments
+         such as "An SMS reminder  to have if there is budget left". */
+      const markerMatch = text.match(new RegExp(
+        '\\b(?:would be (?:nice|good|great|helpful)|nice[- ]to[- ]have|is optional|are optional|optional|not essential'
+        + '|not required|not necessary|not a priority|not a requirement|not critical|a bonus|bonus|a maybe|if possible'
+        + '|if time allows|if there (?:is|\'s) time|if (?:the )?budget (?:allows|permits)|if there (?:is|\'s) budget'
+        + '|if it costs extra|we can live without|skip it if|only if time allows)\\b', 'i'));
+      const head = (markerMatch && markerMatch.index !== undefined ? text.slice(0, markerMatch.index) : text)
+        .split(/\b(?:but|and|though|although)\b|,\s*/i)[0]
+        .replace(/\b(?:would be|is|are|was|were)\s*$/i, '')
+        .replace(/[\s,]+$/, '')
+        .trim();
+      if (head.length >= 4) {
+        addRequirement(output, original, clause, 'features', head, sourceRef,
+          'Stated as desirable rather than required; recorded as an optional feature so it is not lost and not treated as a commitment.');
+      }
+    }
+
+    const hasExplicitAction = /\b(?:must|should|needs? to|has to|allows?|enables?|supports?|displays?|shows?|tracks?|saves?|sends?|uploads?|search(?:es)?|filters?|exports?|books?|schedules?|manages?|see|browse|order|choose|compare|download|request|buy|redeem|earn|view)\b/i.test(text);
     const qualityish = /\b(?:professional|modern|attractive|beautiful|minimal|stylish|look and feel|visual|easy|affordable|user[- ]friendly|intuitive|simple|fast|secure|scalable|quick)\b/i.test(text);
     const concrete = /\b(?:allows?|enables?|support(?:s)?|displays?|shows?|tracks?|saves?|sends?|uploads?|search(?:es)?|filters?|exports?|books?|schedules?|manages?|integrat(?:e|es)|connects?|parses?|extracts?|renders?|validates?|authenticat(?:e|es)|handles?|stores?|queries|generates?|answers?|publish(?:es)?)\b/i.test(text);
     const goalStatement = makeObject || needNoun;
-    if (!listItems.length && hasExplicitAction && !(qualityish && !concrete) && !goalStatement &&
+    if (!listItemsToKeep.length && hasExplicitAction && !(qualityish && !concrete) && !goalStatement &&
         !/\b(?:budget|deadline|acceptance|source code|deliverable)\b/i.test(text)) {
       addRequirement(output, original, clause, 'functional', text, sourceRef,
         'An explicit functional action is stated in the source clause.',
@@ -428,7 +678,7 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
     }
 
     if (/\b(?:page|screen|homepage|home page|landing page|checkout page|contact page)\b/i.test(text) &&
-        !listItems.length) {
+        !listItemsToKeep.length) {
       addRequirement(output, original, clause, 'pages', text, sourceRef,
         'A page or screen is explicitly named in the source clause.');
     }
@@ -438,6 +688,85 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
        subject is a role instead of I/we. */
     const producedHere = output.some(r => r.evidence &&
       r.evidence.start >= clause.start && r.evidence.end <= clause.end);
+
+    /* ---- Imperative request clause ----------------------------------
+       Clients write "Add a blog for exercise articles.", not "the system must
+       provide a blog". Before this rule such a clause produced nothing at all:
+       `functional` needed an explicit action verb (must/should/needs to) and
+       `pages` needed the word "page". Measured on the 520-request multilingual
+       corpus, English feature recall was 64% and every "Also add …" scope clause
+       was dropped, while Hindi and Kannada kept them. Only runs when the clause
+       has not already yielded a requirement, so it cannot duplicate or override
+       a commercial, exclusion or objective reading. */
+    if (!producedHere) {
+      const objectOf = (raw: string) => raw.trim().replace(/[\s,]+$/u, '');
+      const imperative = text.match(
+        /^\s*(?:please\s+|also\s+|kindly\s+|and\s+)?(?:add|include|provide|introduce|enable|support|allow)\s+(?:a|an|the|one|another|some)?\s*([^.;]{2,120})/iu,
+      );
+      const ownerNeed = text.match(
+        /^\s*(?:we|i|you|they)\s+(?:also\s+)?(?:need|want|require|would like)\s+(?:a|an|the|one)?\s*([^.;]{3,120})/iu,
+      );
+      /* "The site needs a blog" — a third-person subject states the same need. */
+      const subjectNeed = text.match(
+        /^\s*(?:the|our|your|this|that)\s+(?:site|website|app|application|platform|system|tool|page|dashboard)\s+(?:also\s+)?(?:needs?|requires?|should have|must have|will have)\s+(?:a|an|the)?\s*([^.;]{3,120})/iu,
+      );
+      const requestObject = imperative?.[1] ?? ownerNeed?.[1] ?? subjectNeed?.[1];
+      /* "we need a website" is the objective rule's job, not a feature. */
+      const isDeliverableNoun = requestObject
+        ? new RegExp(`^(?:${'website|app|platform|tool|system|dashboard|logo|design|automation|store|site|chatbot|assistant'})\\b`, 'iu').test(requestObject.trim())
+        : false;
+      if (requestObject && !isDeliverableNoun) {
+        const object = objectOf(requestObject);
+        const category: RequirementCategory = /\b(?:pages?|screens?|homepage|landing|checkout)\b/iu.test(object)
+          ? 'pages' : 'features';
+        addRequirement(output, original, clause, category, object || text, sourceRef,
+          'An imperative request or stated need names a feature or page; the original clause is retained as evidence.');
+      }
+    }
+
+    /* ---- uncertain supply / approval gate --------------------------------
+       "The vendor might supply the stock spreadsheet; please ask us before
+       importing anything." stated an uncommitted supplier and a sign-off gate
+       and produced nothing at all, so the brief silently lost both. */
+    if (!producedHere) {
+      const uncertainSupply = text.match(
+        /\b(?:the\s+|our\s+)?(?:vendor|supplier|client|agency|team|designer|developer|freelancer|partner)\s+(?:might|may|could|possibly|will|would|can)\s+(?:supply|provide|send|share|deliver|write|create|upload)\s+([^.;!?]{3,120})/i,
+      );
+      if (uncertainSupply) {
+        addRequirement(output, original, clause, 'content', uncertainSupply[0], sourceRef,
+          'A supplier is said to *might* provide this item; recorded as unconfirmed so it is not treated as an agreed commitment.',
+          'unclear', { proposed: true });
+      }
+    }
+
+    /* ---- proposed / deferred items ---------------------------------------
+       "A loyalty scheme could be added later if sales justify it.", "A customer
+       portal is planned for phase two", "Push notifications are a future idea":
+       these are not commitments, but dropping them loses part of the brief. They
+       are recorded with `proposed`/`deferred` so the reviewer sees them as open. */
+    if (!producedHere && (hasProposedLanguage(text) || hasDeferredLanguage(text))) {
+      const subject = text
+        .replace(/^\s*(?:and|also|but|then)\s+/i, '')
+        .replace(/[.;]+$/, '')
+        .trim();
+      addRequirement(output, original, clause, 'features', subject, sourceRef,
+        hasDeferredLanguage(text)
+          ? 'Stated as a later phase; recorded as deferred, not as current scope.'
+          : 'Stated as a possibility; recorded as proposed, not as an agreed commitment.',
+        hasUndecidedLanguage(text) ? 'unclear' : undefined);
+    }
+
+    if (!producedHere && hasApprovalLanguage(text)) {
+      addRequirement(output, original, clause, 'constraints', text, sourceRef,
+        'The client requires sign-off before this work happens; recorded as an approval-gated constraint.');
+    }
+
+    if (!producedHere && hasUndecidedLanguage(text)) {
+      addRequirement(output, original, clause, 'constraints', text, sourceRef,
+        'The client states that this is still undecided; recorded unconfirmed so it can be clarified rather than assumed.',
+        'unclear');
+    }
+
     if (!producedHere) {
       const ROLE = 'Administrators?|Admins?|Managers?|Users?|Customers?|Employees?|Students?|Teachers?|Developers?|Suppliers?|Clients?|Staff|Agents?|Operators?|Designers?|Writers?|Vendors?|Owners?|Supervisors?|Doctors?|Patients?|Accountants?|Directors?|Executives?|Receptionists?';
       const roleNeed = text.match(new RegExp(`\\b(${ROLE})\\s+(?:needs?|require|must have|wants?|are looking for)\\s+(.+)$`, 'i'));
@@ -451,17 +780,70 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
 
   for (const clause of clausesOf(original)) {
     const text = clause.text;
-    const negative = NEGATION_PATTERN.test(text);
+    /* A limit phrase ("no more than ₹20,000") is a ceiling, not a negation. */
+    const negative = NEGATION_PATTERN.test(text) && !isNonNegatingLimit(text);
+
+    /* A fragment that only qualifies the previous sentence ("…, but not
+       essential") marks the previous requirement optional instead of becoming an
+       exclusion of the thing that was just requested. */
+    if (BARE_OPTIONAL_TAIL.test(text.replace(/^[\s,]+/, ''))) {
+      const previous = [...output].reverse().find(r => r.evidence && r.evidence.end <= clause.start + 1);
+      if (previous) previous.optional = true;
+      continue;
+    }
 
     /* ---- budget / finance (Fix E) ---- */
-    const money = text.match(moneyPattern);
-    const budgetCue = /\b(?:budget|spend|fee|investment|costs?|price|pricing|quote|estimate|payment terms?)\b/i.test(text);
+    /* More than one figure can live in one clause: "We will pay ₹30,000 up
+       front and ₹20,000 on delivery" and "Our budget is ₹60,000 including the
+       ₹9,000 annual renewal". Only the first was captured before. */
+    const moneyMatches = Array.from(text.matchAll(new RegExp(moneyPattern.source, 'gi'))).map(m => m[0]);
+    const money = moneyMatches.length ? [moneyMatches[0]] : null;
+    /* "Members pay ₹499 per month" is a commercial figure with a recurrence; it
+       used to be dropped entirely because none of the budget cues matched. */
+    const budgetCue = /\b(?:budget|spend|fee|investment|costs?|price|pricing|quote|estimate|payment terms?|pay|pays|paid|payments?|charge|charges|charging|subscribe|subscribers?|subscriptions?|membership|licence|license|retainer|renewal|income|revenue|funds?|has|have|holds?|allocated|set aside|earmarked|portion|share|cap|capped|ceiling|limit|keep|within|under)\b/i.test(text);
+    /* A figure introduced by a ceiling word ("capped at ₹55,000", "under
+       ₹80,000") is a budget statement even when no budget noun appears — the
+       client said "site portion", not "budget". */
+    const limitLed = money !== null && /^(?:maximum|max\.?|up to|no more than|not more than|at most|capped at|ceiling of|limit of|minimum|min\.?|at least|no less than|not less than|under|below|less than|within|not exceed|no greater than)\b/i.test(money[0]);
+    const recurringHere = recurringNear(text, money?.[0]);
+    /* Customer-side pricing only. "The project fee is $2,000 per month" is a
+       recurring PROJECT cost and stays a budget requirement; "members pay ₹499
+       per month" is revenue the client charges and is commercial. */
+    const subscriptionHere = /\b(?:members?|users?|customers?|subscribers?|patients?|students?)\s+(?:pay|pays|are charged|subscribe)|\bsubscri\w+|\bper\s+(?:member|user|customer)\b|\bmembership\s+(?:fee|fees|price|cost|charges?)\b|\bmembership\b|\bpremium\s+access\b|\blicen[cs]e\s+(?:fee|cost|is)\b|\bservice\s+fee\b|\bmaintenance\s+fee\b/i.test(text);
+    /* Money the client already holds ("we have ₹50,000 across marketing and
+       development") is funds, not the build budget — recorded, and labelled as
+       such so it is not compared with the website budget as a contradiction. */
+    const heldFunds = /\b(?:we|i)\s+have\s+(?:about|around|roughly|approximately)?\s*(?:[$€£₹]|\d)/i.test(text) && /\b(?:across|in total|altogether|between|combined|for everything)\b/i.test(text);
     const strongCue = /\b(?:budget|spend|fee|investment)\b/i.test(text);
     const paymentTerm = text.match(paymentTermPattern);
-    if (!isProductPricing(text)) {
-      if (money && budgetCue) {
+    if (!isProductPricing(text) || subscriptionHere) {
+      if (money && (budgetCue || limitLed)) {
+        /* A recurring customer price is a commercial figure, not the build
+           budget: "Members pay ₹499 per month" beside a ₹18,000 build budget. */
+        /* A recurring *project* cost ("project fee", "retainer", "hosting
+           cost") stays a budget requirement; only customer-side pricing moves to
+           commercial. Recurrence alone is not revenue. */
+        const budgetSideNoun = /\b(?:budget|fee|fees|cost|costs|retainer|charge|invoice|quote|estimate)\b/i.test(text);
+        /* Customer-side revenue is commercial even when the wording says "fee";
+           a project-side fee stays budget. */
+        void budgetSideNoun;
+        const category: RequirementCategory = subscriptionHere ? 'commercial' : 'budget';
+        addRequirement(output, original, clause, category, money[0], sourceRef,
+          subscriptionHere
+            ? 'A recurring customer price or fee is stated; recorded as a commercial figure, never as the project budget.'
+            : 'A monetary amount, range, limit, or recurring cost was found in a budget-related clause.',
+          undefined, recurringHere ? { recurring: recurringHere.trim() } : undefined);
+        for (const extra of moneyMatches.slice(1)) {
+          const extraRecurring = /\b(?:per|each|every|a)\s+(?:month|year|week|quarter|day)|\bmonthly\b|\bannually\b|\bannual\b|\byearly\b/i.test(text);
+          addRequirement(output, original, clause, extraRecurring ? 'commercial' : category, extra, sourceRef,
+            extraRecurring
+              ? 'An additional recurring figure is stated in the same clause; recorded as a commercial cost.'
+              : 'An additional figure is stated in the same clause; recorded so the brief does not lose it.',
+            undefined, extraRecurring ? { recurring: 'recurring' } : undefined);
+        }
+      } else if (heldFunds && money) {
         addRequirement(output, original, clause, 'budget', money[0], sourceRef,
-          'A monetary amount, range, limit, or recurring cost was found in a budget-related clause.');
+          'Money the client already holds across several workstreams; recorded as funds available, not as the website build budget.');
       } else if (paymentTerm && (budgetCue || /\b(?:payment|terms?|upfront|deposit|net)\b/i.test(text))) {
         addRequirement(output, original, clause, 'budget', paymentTerm[0], sourceRef,
           'A payment term was found in the original clause and is treated as a commercial requirement.');
@@ -474,8 +856,44 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
       }
     }
 
+    /* ---- “<thing> only if <condition>” -----------------------------------
+       The condition is not the request: the request is the thing in front of
+       it. Dropping the head lost "Live chat only if the budget allows." whole. */
+    const headConditional = text.match(/^\s*(.{3,70}?)\s+(?:only\s+)?(?:if|when|provided|assuming|once)\s+(.{3,90})$/i);
+    if (headConditional && hasConditionalLanguage(text)
+        && !/\b(?:budget|cost|price)\b/i.test(headConditional[1])
+        && !output.some(r => r.evidence && r.evidence.start >= clause.start && r.evidence.end <= clause.end)) {
+      addRequirement(output, original, clause, 'features', headConditional[1].trim(), sourceRef,
+        'Stated conditionally; recorded as a conditional feature so the condition is visible and nothing is promised outright.');
+    }
+
+    /* ---- stated capacity / quantity --------------------------------------
+       "The catalogue will hold 2,000 products" is a scope fact like any other,
+       and dropping it hid a direct disagreement with "must support 500
+       products". Recorded as the quantity phrase so it can be compared. */
+    const quantity = text.match(/\b(?:holds?|supports?|carries|stores?|fits?|handles?|lists?|manages?|accepts?|serves?|allows?|processes|hosts?|holds up to)\s+((?:up to |at least )?\d[\d,]*\s+(?:products?|items?|records?|entries?|listings?|skus?|users?|customers?|orders?|images?|photos?|articles?|posts?|categories?|documents?|files?|events?|bookings?|rooms?|members?|tickets?|leads?|languages?|currencies?))\b/i);
+    if (quantity) {
+      addRequirement(output, original, clause, 'features', quantity[1], sourceRef,
+        'A stated capacity or quantity was found in the original clause; recorded so it can be compared with the rest of the scope.');
+    }
+
     /* ---- timeline (Fix B) ---- */
     const time = text.match(timelinePattern);
+    /* Two deadlines in one sentence are two statements: "due 10 May 2027 and
+       also due 10 May 2028" kept only the first date, so the contradiction was
+       invisible. The extra dates are recorded individually. */
+    if (time) {
+      const seen = new Set([time[0].replace(/\s+/g, ' ').toLowerCase()]);
+      for (const extra of text.matchAll(new RegExp(DATE, 'gi'))) {
+        if (!time[0].toLowerCase().includes(extra[0].toLowerCase())) {
+          const key = extra[0].replace(/\s+/g, ' ').toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          addRequirement(output, original, clause, 'timeline', extra[0], sourceRef,
+            'A second date is stated in the same clause; recorded separately so two different deadlines stay visible as such.');
+        }
+      }
+    }
     if (time) {
       const milestone = /\b(?:milestone|phase\s*\d|first (?:release|phase|delivery)|go[- ]live|version\s*\d|v\d)\b/i.test(text);
       addRequirement(output, original, clause, 'timeline', time[0], sourceRef,
@@ -500,9 +918,45 @@ export function extractRequirements(original: string, sourceRef = 'original-clie
       const tailStart = clause.start + (scopeIdx >= 0 ? scopeIdx : 0);
       const tailClause: Clause = { text: tail, start: tailStart, end: clause.end };
 
-      /* Epistemic negation ("we have not decided") expresses uncertainty, not
-         an exclusion; uncertainty belongs in missing information. */
-      if (EPISTEMIC_PATTERN.test(tail)) continue;
+      /* Epistemic negation ("we have not decided", "not sure yet whether …")
+         expresses uncertainty, not an exclusion. It used to be dropped on the
+         floor, which lost the item entirely: "Hosting is not decided yet" left
+         no trace in the brief and no question. It is now recorded unconfirmed so
+         the clarification engine can ask about it. */
+      if (EPISTEMIC_PATTERN.test(tail)) {
+        addRequirement(output, original, clause, 'constraints', text, sourceRef,
+          'The client has not decided this yet; recorded unconfirmed so it is clarified instead of assumed.',
+          'unclear');
+        continue;
+      }
+
+      /* "A testimonials slider is not essential, so do it only if time allows"
+         and "Chat support would be a bonus, not a requirement": the negation is a
+         judgement about how badly the head is wanted, not a ban on it. The head
+         becomes an optional feature. */
+      const qualityNegation = /^\s*(?:not\s+(?:essential|required|necessary|critical|a priority|a requirement|mandatory|important|needed|agreed|approved|signed off|confirmed)|optional)\b/i.test(tail);
+      if (qualityNegation && headTrimmed.length >= 4) {
+        const noun = headTrimmed
+          .replace(/\b(?:would be|is|are|was|were)\s*$/i, '')
+          .replace(/[\s,]+$/, '')
+          .trim();
+        if (noun.length >= 3) {
+          addRequirement(output, original, clause, 'features', noun, sourceRef,
+            'Stated as desirable rather than required; kept as an optional feature so it is neither lost nor treated as a commitment.');
+        }
+        continue;
+      }
+
+      /* "… would be nice, but not essential": the tail qualifies the head, it
+         does not forbid it. The head requirement becomes optional. */
+      if (BARE_OPTIONAL_TAIL.test(tail.replace(/^[\s,]+/, ''))) {
+        const headRequirement = [...output].reverse().find(r => r.evidence && r.evidence.start >= clause.start);
+        if (headRequirement) {
+          headRequirement.optional = true;
+          headRequirement.explanation = 'Stated as desirable rather than required ("not essential"); kept as an optional item, not as an exclusion.';
+        }
+        continue;
+      }
 
       /* Fix D: exclusions — the rejected tail becomes a constraint and each
          rejected technology in the tail is listed individually. */

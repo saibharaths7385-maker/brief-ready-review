@@ -110,3 +110,122 @@ documented for the owner (no credentials in the review environment).
 - **Not implemented (documented, not promised):** optional local translation
   provider; extraction for `te/ta/ml/bn/gu/ar/es/fr/de`; interface translation
   for `kn/mr`.
+
+## Round 2 audit corrections — 2026-12-22
+
+Five reported corrections plus the two still-failing bugs, each traced to a root
+cause and locked with tests:
+
+1. `processAnswer` no longer synthesises a requirement from the question's
+   category alone — the answer itself must be grounded (category wording, a
+   verifiable figure/date for a budget/deadline gap, a named owner, or project
+   vocabulary); `UNDECIDED_RE` stops "not decided yet" answers carrying estimates.
+2. Deadline explanations are rebuilt on the shared `parseDates` parser: the old
+   month-first regex read the year digits of "15 January 2026" as "January 20".
+   Change ids now include both quoted texts.
+3. `applyConflictResolution()` removes the rejected statement from the accepted
+   requirements/responsibilities and recalculates readiness; the Conflict Center
+   asks which statement stands.
+4. `applyAcceptedChange()` applies an accepted scope change to the accepted
+   requirements (add / modify / remove) instead of flips a badge.
+5. Four new extraction tables (`mr`, `te`, `ta`, `ml`) with their own
+   need/negation/budget/payment/date vocabulary; Marathi no longer borrows the
+   Hindi rules; month names for those languages added to the conflict parser.
+6. Kannada payment contradictions now detect: `contentTokens` was splitting
+   Indic words on combining marks, leaving every Hindi/Kannada requirement with
+   an empty token set (entity matching off).
+7. An answered vague question now drops its ambiguity through approval
+   (`removeAmbiguityIds`, optional and schema-compatible).
+
+Verification: `tsc` 0 · unit **425/425 (21 files)** · build ✓ (`index-DQC3cses.js`
+522.15 kB / 172.97 kB gzip) · e2e **10/10** (three new browser tests assert the
+persisted accepted state, not notices).
+
+## Final pass — 2026-12-22 (commit `2bf711e`)
+
+The five reported items, each reproduced before it was fixed:
+
+1. **Conflict resolution deleted both statements.** `matchesSide` fell back to the
+   stable category key, and every budget requirement shares `budget|budget|`, so a
+   "keep first" resolution removed both figures (`keep-first → [] removed 2`).
+   `pickTarget()` now matches by requirement id, then exact text, then a key that
+   exactly one requirement owns, and refuses an ambiguous match instead of deleting.
+   Verified: `keep-first → ["₹20,000"] removed 1`; deadlines behave the same.
+2. **Compatible budget limits were reported as contradictions** (6 false positives
+   in an 8-pair matrix). `MAX_BEFORE_RE` was anchored to end-of-string, so "The
+   maximum budget is ₹45,000" never matched; ranges were parsed as two competing
+   exact figures; and numbers were read from the bare requirement text without the
+   sentence that qualified them. `normalize.ts` now uses word-window qualifier
+   regexes (max/min before and after), carries numeric spans, pairs range values
+   into one min/max constraint, and is fed the evidence sentence by `detect.ts`.
+   Verified: 8 compatible pairs → 0 conflicts, two exact budgets → 1 conflict.
+3. **Unrelated large numbers were accepted as a budget.** "I have 5000 followers"
+   passed the budget gate. `hasBudgetFigure` requires a currency mark or word
+   (including Indic words), a magnitude (k/lakh/crore), or "budget" plus a figure
+   of at least 1000. Verified both ways in `tests/audit-round2.test.ts`.
+4. **Resolved conflicts and accepted changes did not reach the brief/checklist.**
+   `refreshDerived()` regenerates both in the same patch as the decision, keeps a
+   user-edited brief untouched, and appends the previous version to `briefHistory`.
+5. **Evidence highlighting and the rejection workflow.** A clarification question
+   now shows the client's sentence with the vague phrase highlighted at the
+   ambiguity's recorded offsets (`data-testid="question-evidence"`); rejecting a
+   scope change records the decision and leaves the accepted requirements identical
+   (asserted by diffing the stored requirement list before and after).
+
+Also repaired: conflict resolution moved from `window.prompt` to an in-card panel
+with three explicit choices and a note; the breadcrumb no longer says "Settings" on
+the conflict page; the search field's leading icon no longer overlaps the
+placeholder; `<textarea>` fields have the shared field skin; page notices are
+cleared on navigation; scope cards show a readable identity instead of a raw
+pipe-separated key.
+
+Verification: `tsc` 0 · unit **440/440 (21 files)** · build ✓ (`index-BmL9Kf92.js`
+575.22 kB / 174.17 kB gzip) · e2e **13/13** (34.5 s).
+
+Known gap: `briefready-ms.vercel.app` still serves the Round 2 bundle — this
+workspace has no Vercel credentials, so the deployment needs `npx vercel --prod`
+from this commit (or a `dist/` upload).
+
+---
+
+## Final round · multilingual expansion, conflict reliability, inline notes
+
+Three commits on `round3-development`:
+
+1. `3d3ae4e` — **six more extraction languages.** `bn`, `gu`, `ar`, `es`, `fr`,
+   `de` now have their own `LocaleRules` tables, are imported into the shared
+   table array and routed by `planExtraction` (13 extraction languages). Added
+   native-digit normalisation for amount/date patterns (Arabic-Indic,
+   Devanagari, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam) with
+   evidence quotes and offsets left in the original script; rebuilt Latin
+   language detection (function words + signature words + diacritic hints, and a
+   rule that a Latin request is never silently treated as English); updated the
+   capability matrix so no locale claims what the engine cannot do.
+   Punjabi (Gurmukhi) is now the only detection-only language, which keeps the
+   honest "unsupported" path testable.
+   Tests: `tests/extract-new-languages.test.ts` (35 cases: detection, category
+   expectations, evidence-is-an-exact-slice for every quotation, mixed
+   Hindi+English / Spanish+English / Arabic+English, optional & deferred flags).
+2. `fb4aff2` — **P0.3 conflict reliability.** `applyConflictResolution` returns
+   an explicit `outcome` (`removed | kept-both | ambiguous | missing`) and
+   `needsManualReview`. `App.updateConflict` leaves the conflict at its current
+   status, records the reason, and tells the reviewer instead of marking it
+   resolved; the accepted requirements, brief and checklist are untouched in that
+   case. Coverage level (`verified` / `initial`) added to the capability matrix
+   so the new languages are visibly distinct from the ones with dedicated
+   suites. Tests: `tests/conflict-reliability.test.ts` (5) and
+   `e2e/conflict-reliability.spec.ts` (stale reference stays open in the UI).
+3. `40be2c4` — **inline note editor** in Deliverables, replacing `window.prompt`
+   (labelled textarea, Save / Cancel, Escape cancels, Cmd/Ctrl+Enter saves).
+
+Verification at `40be2c4`: `tsc --noEmit` clean · unit **482/482 (23 files)** ·
+e2e **19/19** · `vite build` OK.
+
+Note for future runs: the Playwright config reuses an existing server on port
+4173, and that port is the `vite preview` process serving `dist/` — so
+`npx vite build` must run **before** `npx playwright test`, otherwise the browser
+tests exercise a stale bundle.
+
+Still open: 13 final documents, the ≥520-request labelled evaluation corpus,
+multilingual export shaping, Arabic RTL pass, and the public deployment (blocked
+on a Vercel token — the workspace has no credentials).

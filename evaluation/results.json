@@ -1,0 +1,1882 @@
+{
+  "generatedAt": "2026-12-28T20:34:35.734Z",
+  "corpusSize": 520,
+  "perLanguage": {
+    "en": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 6.03
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.6667,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5556,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.78
+      }
+    },
+    "hi": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.3
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.75
+      }
+    },
+    "kn": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 0.5454545454545454,
+          "recall": 1,
+          "f1": 0.7058823529411764,
+          "counts": {
+            "tp": 6,
+            "fp": 5,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666,
+          "counts": {
+            "tp": 1,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.3
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 0.5384615384615384,
+          "recall": 1,
+          "f1": 0.7000000000000001,
+          "counts": {
+            "tp": 7,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.75
+      }
+    },
+    "ta": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.8
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.6667,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.2
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5556,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.65
+      }
+    },
+    "te": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.8
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.6667,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.2
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5556,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.65
+      }
+    },
+    "ml": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.8
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.6667,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.2
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 0.5556,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.65
+      }
+    },
+    "mr": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.3
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.75
+      }
+    },
+    "bn": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.3
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.75
+      }
+    },
+    "gu": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.3
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.75
+      }
+    },
+    "ar": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 0.5454545454545454,
+          "recall": 1,
+          "f1": 0.7058823529411764,
+          "counts": {
+            "tp": 6,
+            "fp": 5,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 0.5,
+          "recall": 1,
+          "f1": 0.6666666666666666,
+          "counts": {
+            "tp": 1,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.3
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 0.5384615384615384,
+          "recall": 1,
+          "f1": 0.7000000000000001,
+          "counts": {
+            "tp": 7,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.75
+      }
+    },
+    "es": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.7
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.5
+      }
+    },
+    "fr": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.7
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.5
+      }
+    },
+    "de": {
+      "labelled": {
+        "items": 30,
+        "budget": {
+          "precision": 0.75,
+          "recall": 1,
+          "f1": 0.8571428571428571,
+          "counts": {
+            "tp": 18,
+            "fp": 6,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 63,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.7
+      },
+      "unseen": {
+        "items": 10,
+        "budget": {
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "counts": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 4.9
+      },
+      "all": {
+        "items": 40,
+        "budget": {
+          "precision": 0.7741935483870968,
+          "recall": 1,
+          "f1": 0.8727272727272727,
+          "counts": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "features": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 78,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "featureDuplicateRate": 0,
+        "exclusionAccuracy": 1,
+        "exclusionEntityAccuracy": 1,
+        "exclusionLeaks": 0,
+        "negationLeaks": 0,
+        "fabricatedRequirements": 0,
+        "evidenceOffsetsExact": 1,
+        "deadlineAccuracy": 1,
+        "conflict": {
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "counts": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "scopeCaptureRate": 1,
+        "evidenceFaithfulness": 1,
+        "averageRequirements": 5.5
+      }
+    }
+  },
+  "overall": {
+    "labelled": {
+      "items": 390,
+      "budget": {
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571,
+        "counts": {
+          "tp": 234,
+          "fp": 78,
+          "fn": 0
+        }
+      },
+      "features": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "counts": {
+          "tp": 819,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "featureDuplicateRate": 0,
+      "exclusionAccuracy": 1,
+      "exclusionEntityAccuracy": 1,
+      "exclusionLeaks": 0,
+      "negationLeaks": 0,
+      "fabricatedRequirements": 0,
+      "evidenceOffsetsExact": 1,
+      "deadlineAccuracy": 1,
+      "conflict": {
+        "precision": 0.8863636363636364,
+        "recall": 1,
+        "f1": 0.9397590361445783,
+        "counts": {
+          "tp": 78,
+          "fp": 10,
+          "fn": 0
+        }
+      },
+      "scopeCaptureRate": 0.8462,
+      "evidenceFaithfulness": 1,
+      "averageRequirements": 5.15
+    },
+    "unseen": {
+      "items": 130,
+      "budget": {
+        "precision": 0.8571428571428571,
+        "recall": 1,
+        "f1": 0.923076923076923,
+        "counts": {
+          "tp": 78,
+          "fp": 13,
+          "fn": 0
+        }
+      },
+      "features": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "counts": {
+          "tp": 195,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "featureDuplicateRate": 0,
+      "exclusionAccuracy": 1,
+      "exclusionEntityAccuracy": 1,
+      "exclusionLeaks": 0,
+      "negationLeaks": 0,
+      "fabricatedRequirements": 0,
+      "evidenceOffsetsExact": 1,
+      "deadlineAccuracy": 1,
+      "conflict": {
+        "precision": 0.8666666666666667,
+        "recall": 1,
+        "f1": 0.9285714285714286,
+        "counts": {
+          "tp": 13,
+          "fp": 2,
+          "fn": 0
+        }
+      },
+      "scopeCaptureRate": 0.8974,
+      "evidenceFaithfulness": 1,
+      "averageRequirements": 4.47
+    },
+    "all": {
+      "items": 520,
+      "budget": {
+        "precision": 0.7741935483870968,
+        "recall": 1,
+        "f1": 0.8727272727272727,
+        "counts": {
+          "tp": 312,
+          "fp": 91,
+          "fn": 0
+        }
+      },
+      "features": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "counts": {
+          "tp": 1014,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "featureDuplicateRate": 0,
+      "exclusionAccuracy": 1,
+      "exclusionEntityAccuracy": 1,
+      "exclusionLeaks": 0,
+      "negationLeaks": 0,
+      "fabricatedRequirements": 0,
+      "evidenceOffsetsExact": 1,
+      "deadlineAccuracy": 1,
+      "conflict": {
+        "precision": 0.883495145631068,
+        "recall": 1,
+        "f1": 0.9381443298969072,
+        "counts": {
+          "tp": 91,
+          "fp": 12,
+          "fn": 0
+        }
+      },
+      "scopeCaptureRate": 0.8632,
+      "evidenceFaithfulness": 1,
+      "averageRequirements": 4.98
+    }
+  }
+}

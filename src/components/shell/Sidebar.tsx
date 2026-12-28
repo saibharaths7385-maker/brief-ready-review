@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, ScanText, FileText, PackageCheck, MessagesSquare,
   ShieldAlert, FolderKanban, Settings as SettingsIcon, Plus, ChevronLeft,
-  ShieldCheck, ChevronDown
+  ShieldCheck, ChevronDown, GitCompareArrows, GitBranch
 } from 'lucide-react';
 import type { PageName, Project } from '../../types';
 import { useT } from '../../i18n';
@@ -13,6 +13,8 @@ export const NAV_ITEMS: Array<{ page: PageName; labelKey: string; icon: typeof L
   { page: 'deliverables', labelKey: 'nav.deliverables', icon: PackageCheck },
   { page: 'questions', labelKey: 'nav.questions', icon: MessagesSquare },
   { page: 'risks', labelKey: 'nav.risks', icon: ShieldAlert },
+  { page: 'conflicts', labelKey: 'nav.conflicts', icon: GitCompareArrows },
+  { page: 'scope', labelKey: 'nav.scope', icon: GitBranch },
   { page: 'workspace', labelKey: 'nav.projects', icon: FolderKanban },
   { page: 'settings', labelKey: 'nav.settings', icon: SettingsIcon }
 ];

@@ -11,17 +11,32 @@ import { extractResponsibilities, extractStakeholders } from './stakeholders';
 import { detectLanguage } from '../i18n/detect';
 import { translateOr } from '../i18n';
 import { planExtraction, runExtraction, inputMentionLocale } from './multilingual';
+import { bridgeSpeechReading } from './speech-bridge';
 import { makeId } from '../utils/id';
 
 const InputSchema = z.string().min(1, 'Paste a client request before analyzing.').max(50000, 'This request is longer than the supported 50,000-character limit.');
 
-const SUPPORTED_LIST = 'English, हिन्दी (Hindi), ಕನ್ನಡ (Kannada)';
+const SUPPORTED_LIST =
+  'English, हिन्दी (Hindi), ಕನ್ನಡ (Kannada), मराठी (Marathi), తెలుగు (Telugu), தமிழ் (Tamil), ' +
+  'മലയാളം (Malayalam), বাংলা (Bengali), ગુજરાતી (Gujarati), العربية (Arabic), ' +
+  'Español (Spanish), Français (French), Deutsch (German)';
+
+export interface AnalyzeOptions {
+  /**
+   * True when the text came from a reviewed dictation. Only then is the speech
+   * bridge applied: a spoken request needs clause-level re-reading (a budget said
+   * in words, an exclusion marked in another language), while typed prose keeps
+   * the extraction rules it has always had, byte for byte.
+   */
+  fromSpeech?: boolean;
+}
 
 export function analyzeRequest(
   originalText: string,
   projectTypeOverride?: ProjectType | null,
   sourceRef = 'original-client-message',
-  locale: string = 'en'
+  locale: string = 'en',
+  options: AnalyzeOptions = {}
 ): Analysis {
   const parsed = InputSchema.safeParse(originalText.trim());
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Please enter a request.');
@@ -82,6 +97,16 @@ export function analyzeRequest(
     stakeholders = merged.stakeholders;
   }
 
+  /* ── The reading the voice panel shows is the reading the engine uses ──
+     A code-switched sentence can defeat the per-language rules: a spoken budget
+     arrives as words, an exclusion arrives with a foreign negation marker, and a
+     need marker can be isolated as if it were a feature. The bridge re-reads each
+     clause with the interpreter, drops what the client ruled out, and adds the
+     budget, feature and condition it found — quoting the transcript verbatim. */
+  if (options.fromSpeech) {
+    requirements = bridgeSpeechReading(requirements, originalText, sourceRef).requirements;
+  }
+
   /* Missing-info "mentioned?" checks follow the INPUT language so a Hindi
      budget mention is not reported as missing just because it is not English. */
   const missing = findMissingInformation(originalText, projectType, requirements, inputMentionLocale(plan));
@@ -121,4 +146,39 @@ export function analyzeRequest(
     stakeholders,
     responsibilities
   };
+}
+
+/**
+ * Re-derive everything that depends on the accepted requirements.
+ *
+ * A conflict resolution or an approved scope change edits the requirement list
+ * directly, which used to leave risks, missing information, questions, readiness
+ * and the brief describing the *previous* state. This recomputes those from the
+ * current requirements with the same engines the analysis used, so every page
+ * shows one coherent picture. It never invents or removes requirements.
+ *
+ * `sourceText` must be the message the requirements were quoted from — evidence
+ * offsets are validated against it and are never re-guessed.
+ */
+export function resyncAnalysis(
+  analysis: Analysis,
+  sourceText: string,
+  locale: string = 'en',
+): Analysis {
+  if (analysis.extractionLanguage === 'unsupported') return analysis;
+  const detection = analysis.detectedLanguage ?? { code: 'en', label: 'English', basis: 'ascii' as const, mixed: false };
+  const plan = planExtraction(sourceText || '', detection.code);
+  const requirements = analysis.requirements;
+  const responsibilities = analysis.responsibilities ?? [];
+
+  const missing = findMissingInformation(
+    sourceText,
+    analysis.projectType,
+    requirements,
+    plan.mode === 'unsupported' ? 'en' : inputMentionLocale(plan),
+  );
+  const questions = generateQuestions(missing, analysis.ambiguities, requirements, responsibilities, locale);
+  const readiness = calculateReadiness(requirements, analysis.ambiguities, missing);
+  const risks = assessRisks(missing, analysis.ambiguities);
+  return { ...analysis, missing, questions, readiness, risks };
 }

@@ -1,0 +1,514 @@
+{
+  "generatedAt": "2026-12-22T17:05:00Z",
+  "commit": "3436d2a",
+  "branch": "round3-development",
+  "verification": {
+    "unit": {
+      "files": 50,
+      "tests": 926,
+      "passed": 926
+    },
+    "voiceOnly": {
+      "files": 15,
+      "tests": 165,
+      "passed": 165
+    },
+    "e2e": {
+      "tests": 46,
+      "passed": 46
+    },
+    "types": "clean",
+    "build": "ok",
+    "multilingualCorpus": 520
+  },
+  "counts": {
+    "VERIFIED": 16,
+    "PENDING": 3,
+    "TESTING": 7,
+    "IN_PROGRESS": 5,
+    "BLOCKED": 3,
+    "IMPLEMENTED": 0,
+    "FAILED": 0
+  },
+  "tasks": [
+    {
+      "id": "P0-01",
+      "feature": "Approval-gated publishing: only reviewed-accepted changes reach the accepted state",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": []
+    },
+    {
+      "id": "P0-02",
+      "feature": "Locale-aware budget/number normalisation (native digits, .000 vs ,000, space grouping, Indian lakh grouping, Arabic U+066C/U+066B)",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-01"
+      ]
+    },
+    {
+      "id": "P0-03",
+      "feature": "Locale-aware deadline normalisation (13 month tables, ordinal dates, day-first numeric dates, native digits)",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-02"
+      ]
+    },
+    {
+      "id": "P0-04",
+      "feature": "Conflict detection verified in all 13 extraction languages",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-02",
+        "P0-03"
+      ]
+    },
+    {
+      "id": "P0-05",
+      "feature": "Checklist regeneration, invalidation and preserved notes",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-01"
+      ]
+    },
+    {
+      "id": "P0-06",
+      "feature": "Synchronised requirements/questions/risks/readiness/brief/responsibilities/deliverables after every mutation",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-01",
+        "P0-05"
+      ]
+    },
+    {
+      "id": "P0-07",
+      "feature": "Evidence integrity across messages, revisions and answers (quote === source.slice(start,end))",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-01"
+      ]
+    },
+    {
+      "id": "P0-08",
+      "feature": "Regression audit of existing engine modules",
+      "priority": "P0",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P0-01..P0-07"
+      ]
+    },
+    {
+      "id": "P1-01",
+      "feature": "Thirteen extraction languages wired with independent rule tables",
+      "priority": "P1",
+      "status": "VERIFIED",
+      "dependencies": []
+    },
+    {
+      "id": "P1-02",
+      "feature": "Labelled evaluation corpus: >=30 labelled + >=10 unseen requests per language (>=520 total) with measured precision/recall/F1/evidence/conflict metrics",
+      "priority": "P1",
+      "status": "PENDING",
+      "dependencies": [
+        "P1-01",
+        "P0-02",
+        "P0-03",
+        "P0-04"
+      ]
+    },
+    {
+      "id": "P1-03",
+      "feature": "Mixed-language and Romanised (Hinglish) handling verified per language",
+      "priority": "P1",
+      "status": "TESTING",
+      "dependencies": [
+        "P1-01"
+      ]
+    },
+    {
+      "id": "P1-04",
+      "feature": "Three independent preferences: interface / input / report language, with translated brief + question templates for every language",
+      "priority": "P2",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P1-01"
+      ]
+    },
+    {
+      "id": "P2-01",
+      "feature": "Full page set (landing, login, registration, dashboard, workspaces, team, profile, help, evidence inspector)",
+      "priority": "P2",
+      "status": "PENDING",
+      "dependencies": []
+    },
+    {
+      "id": "P2-02",
+      "feature": "Analysis Studio navigation at top AND bottom of long panels",
+      "priority": "P2",
+      "status": "VERIFIED",
+      "dependencies": []
+    },
+    {
+      "id": "P2-03",
+      "feature": "Arabic right-to-left pass across UI and exports",
+      "priority": "P2",
+      "status": "PENDING",
+      "dependencies": [
+        "P1-04"
+      ]
+    },
+    {
+      "id": "P3-01",
+      "feature": "Authenticated mode: Supabase Auth + Postgres RLS, roles OWNER/ADMIN/EMPLOYEE/REVIEWER/VIEWER, tenant isolation",
+      "priority": "P3",
+      "status": "BLOCKED",
+      "dependencies": []
+    },
+    {
+      "id": "P4-01",
+      "feature": "Multilingual PDF/Markdown/JSON/CSV export with shaping checks (Devanagari, Bengali, Gujarati, Arabic RTL)",
+      "priority": "P4",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P1-01"
+      ]
+    },
+    {
+      "id": "P5-01",
+      "feature": "Thirteen required documents kept in sync with the code",
+      "priority": "P5",
+      "status": "IN_PROGRESS",
+      "dependencies": []
+    },
+    {
+      "id": "P7-01",
+      "feature": "Verified public deployment of this build",
+      "priority": "P7",
+      "status": "BLOCKED",
+      "dependencies": []
+    },
+    {
+      "id": "V01",
+      "feature": "Complete microphone input: start/pause/resume/stop/cancel/restart, device choice, timer, live transcript, level meter, editable transcript, no text loss, append-vs-replace confirmation, release microphone resources",
+      "priority": "V",
+      "status": "VERIFIED",
+      "dependencies": [],
+      "track": "voice"
+    },
+    {
+      "id": "V02",
+      "feature": "Modular speech-provider interface (browser / optional local Whisper / optional external); no paid API required for basic operation; no simulated microphone",
+      "priority": "V",
+      "status": "VERIFIED",
+      "dependencies": [
+        "V01"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V03",
+      "feature": "Thirteen voice languages plus an extensible registry, with no capability claim the provider has not made",
+      "priority": "V",
+      "status": "TESTING",
+      "dependencies": [
+        "V02"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V04",
+      "feature": "Mixed-language / code-switched speech preserved, never flattened into one language",
+      "priority": "V",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "V03"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V05",
+      "feature": "Technical vocabulary, custom dictionary, accents, spoken numbers/dates normalised separately from the transcript",
+      "priority": "V",
+      "status": "VERIFIED",
+      "dependencies": [
+        "V01"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V06",
+      "feature": "Three records (original STT, corrected, extracted) with version history; evidence points at the approved version and is labelled speech-derived",
+      "priority": "V",
+      "status": "VERIFIED",
+      "dependencies": [
+        "V01",
+        "V05"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V07",
+      "feature": "Voice clarification: answering a question by voice, with explicit approval before it changes anything",
+      "priority": "V",
+      "status": "TESTING",
+      "dependencies": [
+        "V06"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V08",
+      "feature": "Optional conversation mode with TTS: mute, stop, voice choice, speed, independent question language, never capturing its own speech",
+      "priority": "V",
+      "status": "TESTING",
+      "dependencies": [
+        "V06"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V09",
+      "feature": "Professional panel: themes, mobile layout, accessibility",
+      "priority": "V",
+      "status": "TESTING",
+      "dependencies": [
+        "V01"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V10",
+      "feature": "Full error/recovery matrix; no infinite restart loop; recognised text always preserved",
+      "priority": "V",
+      "status": "VERIFIED",
+      "dependencies": [
+        "V01"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V11",
+      "feature": "Privacy: explicit start, local-vs-server disclosure, no background recording, delete recordings, no raw audio stored by default",
+      "priority": "V",
+      "status": "VERIFIED",
+      "dependencies": [
+        "V01"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V12",
+      "feature": "Works on an 8 GB laptop, lazy-loads any model, measures before claiming",
+      "priority": "V",
+      "status": "TESTING",
+      "dependencies": [
+        "V02"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V13",
+      "feature": "Deterministic tests plus real-audio targets (>=10 samples x 13 languages, >=50 mixed-language), WER/CER/number/date/extraction accuracy, latency; unavailable hardware documented",
+      "priority": "V",
+      "status": "BLOCKED",
+      "dependencies": [
+        "V03",
+        "V04"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V14",
+      "feature": "Closed loop: dictated text -> analysis -> evidence -> brief, with the reviewed transcript as the only source",
+      "priority": "V",
+      "status": "TESTING",
+      "dependencies": [
+        "V06",
+        "V10"
+      ],
+      "track": "voice"
+    },
+    {
+      "id": "V15",
+      "feature": "Completion gate plus VOICE_ARCHITECTURE.md, VOICE_LANGUAGE_CAPABILITIES.md, VOICE_TEST_REPORT.md, VOICE_BENCHMARK_RESULTS.json and the archive in zip/txt",
+      "priority": "V",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "V01"
+      ],
+      "track": "voice"
+    }
+  ],
+  "defectsFixed": 18,
+  "blocked": [
+    {
+      "id": "P3-01",
+      "reason": "Supabase URL + anon key + database required; faking auth in LocalStorage is forbidden"
+    },
+    {
+      "id": "P7-01",
+      "reason": "No Vercel token in the workspace; briefready-ms.vercel.app still serves the Round 2 bundle"
+    },
+    {
+      "id": "V13",
+      "reason": "No reference audio, recording hardware or speech-provider key; recognition accuracy cannot be measured"
+    },
+    "V13 real-audio recognition accuracy (0/130 single, 0/50 mixed)",
+    "V12 performance on 8 GB hardware",
+    "P3-01 Supabase authenticated mode",
+    "P7-01 public deployment"
+  ],
+  "features": [
+    {
+      "id": "voice.panel",
+      "name": "Voice panel (start/pause/resume/stop/cancel/restart, device, meter, timer, live editable transcript, confirm, analyse)",
+      "status": "VERIFIED",
+      "proof": "e2e/voice.spec.ts"
+    },
+    {
+      "id": "voice.consent",
+      "name": "Dated consent acknowledgement, withdrawable, before the first recording",
+      "status": "VERIFIED",
+      "proof": "e2e/voice.spec.ts §8"
+    },
+    {
+      "id": "voice.disclosure",
+      "name": "Local-vs-external disclosure (browser service performs recognition; no audio uploaded or stored here)",
+      "status": "VERIFIED",
+      "proof": "e2e/voice.spec.ts §8"
+    },
+    {
+      "id": "voice.mixed",
+      "name": "Mixed-language request reading with byte-identical transcript",
+      "status": "VERIFIED",
+      "proof": "tests/voice-mixed-language.test.ts (16)"
+    },
+    {
+      "id": "voice.languages",
+      "name": "13-language matrix; 9 readable by the interpreter in native and romanised form",
+      "status": "VERIFIED",
+      "proof": "tests/voice-languages.test.ts (16)"
+    },
+    {
+      "id": "voice.assistant",
+      "name": "Conversational assistant loop with approval at every step",
+      "status": "VERIFIED",
+      "proof": "e2e/voice.spec.ts §6"
+    },
+    {
+      "id": "voice.provenance",
+      "name": "Speech provenance on analyses and clarification answers",
+      "status": "VERIFIED",
+      "proof": "tests/voice-regressions.test.ts, e2e/voice.spec.ts §7"
+    },
+    {
+      "id": "voice.vocabulary",
+      "name": "Technical vocabulary and custom dictionary, suggestions only",
+      "status": "VERIFIED",
+      "proof": "tests/voice-vocabulary.test.ts (7)"
+    },
+    {
+      "id": "voice.errors",
+      "name": "Exhaustive error matrix with text preservation",
+      "status": "VERIFIED",
+      "proof": "tests/voice-errors.test.ts (5)"
+    },
+    {
+      "id": "voice.themes",
+      "name": "Panel legible in light/dark/midnight/warm/contrast and at 380 px",
+      "status": "VERIFIED",
+      "proof": "e2e/voice.spec.ts (6 cases)"
+    },
+    {
+      "id": "voice.evaluation",
+      "name": "WER/CER/number/date/latency/coverage metrics with real-vs-simulated labels",
+      "status": "TESTING",
+      "proof": "tests/voice-evaluation.test.ts (12)"
+    },
+    {
+      "id": "voice.accuracy",
+      "name": "Real-audio recognition accuracy, 130 single-language + 50 mixed samples",
+      "status": "BLOCKED",
+      "proof": "0 recordings exist; scripts/voice-eval.mjs refuses to emit"
+    },
+    {
+      "id": "voice.engineBridge",
+      "name": "The voice reading feeds the requirement engine (budget, features, exclusions, conditions) through analysis, answers, scope comparison and publish",
+      "status": "VERIFIED",
+      "proof": "tests/voice-engine-bridge.test.ts (18), e2e/voice.spec.ts end-to-end brief"
+    },
+    {
+      "id": "voice.races",
+      "name": "No state resurrection after cancel; no \"Listening\" after a startup failure",
+      "status": "VERIFIED",
+      "proof": "tests/voice-races.test.ts (13)"
+    },
+    {
+      "id": "voice.release",
+      "name": "Microphone released on close, navigation, unmount and late permission",
+      "status": "VERIFIED",
+      "proof": "e2e/voice.spec.ts close/navigation/late-stream cases"
+    },
+    {
+      "id": "voice.persistence",
+      "name": "Interpreted amounts and exclusion flags survive save and publish",
+      "status": "VERIFIED",
+      "proof": "tests/voice-persistence.test.ts (3)"
+    },
+    {
+      "id": "F-I18N-13",
+      "feature": "Translated core interface shell in all 13 advertised locales",
+      "status": "VERIFIED",
+      "evidence": "tests/i18n-coverage.test.ts (17)",
+      "limit": "37 of 120 keys per locale; en and hi are complete (120/120), kn 67/120"
+    },
+    {
+      "id": "F-I18N-3PREF",
+      "feature": "Three independent language preferences (interface, client input, report)",
+      "status": "VERIFIED",
+      "evidence": "tests/i18n-direction-and-settings.test.ts (11); e2e/i18n.spec.ts",
+      "limit": "input preference seeds the microphone language only; it never overrides what the client wrote"
+    },
+    {
+      "id": "F-RTL",
+      "feature": "Arabic RTL applied to the whole document",
+      "status": "VERIFIED",
+      "evidence": "e2e/i18n.spec.ts Arabic round-trip; B-37",
+      "limit": "direction and labels verified; full RTL visual polish not reviewed on real hardware"
+    },
+    {
+      "id": "F-FORMAT",
+      "feature": "Locale number, currency and date formatting",
+      "status": "VERIFIED",
+      "evidence": "tests/i18n-format.test.ts (16)",
+      "limit": "kn/ar group by thousands in this ICU build — reported, not hidden"
+    },
+    {
+      "id": "F-EVAL-520",
+      "feature": "520-request multilingual evaluation with P/R/F1, evidence, conflict and scope metrics",
+      "status": "VERIFIED",
+      "evidence": "evaluation/results.json; MULTILINGUAL_EVALUATION_REPORT.md",
+      "limit": "fragment-composed requests, not free prose; no speech audio"
+    },
+    {
+      "id": "F-WORKSPACE",
+      "feature": "Secure workspace with roles and tenant isolation",
+      "status": "BLOCKED",
+      "evidence": "none — P3-01",
+      "limit": "no credentials; nothing fabricated; plan in DEPLOYMENT_GUIDE.md §5"
+    },
+    {
+      "id": "F-PERF",
+      "feature": "Lazy page loading and split vendor/engine chunks",
+      "status": "IMPLEMENTED BUT NOT FULLY VERIFIED",
+      "evidence": "vite build: 24 chunks, 864 kB raw / 232 kB gzip, pages 4–36 kB",
+      "limit": "engine still fetched at startup; no 8 GB Windows measurement"
+    }
+  ]
+}

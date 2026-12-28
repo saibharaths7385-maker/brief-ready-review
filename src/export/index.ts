@@ -1,8 +1,36 @@
 import type { Project } from '../types';
 
+export { projectCsv } from './csv';
+export { projectHtml, documentDirection } from './html';
+
 export function projectMarkdown(project: Project): string {
+  /* Round 3: conflicts, scope history and answers travel with every export. */
+  const conflicts = project.conflicts ?? [];
+  const snapshots = project.snapshots ?? [];
+  const answers = project.answers ?? [];
+  const round3: string[] = [];
+  if (conflicts.length) {
+    round3.push(
+      `## Requirement conflicts\n\n${conflicts.map(c =>
+        `- [${c.status}/${c.severity}/${c.certainty}] ${c.type}: ${c.explanation} — Suggested clarification: ${c.question}`).join('\n')}`,
+    );
+  }
+  if (snapshots.length > 1) {
+    round3.push(
+      `## Scope versions\n\n${snapshots.map(s =>
+        `- v${s.version} (${s.changeStatus})${s.label ? ` — ${s.label}` : ''}: ${s.requirements.length} requirements, readiness ${s.readinessScore}`).join('\n')}`,
+    );
+  }
+  if (answers.length) {
+    round3.push(
+      `## Recorded answers\n\n${answers.map(a =>
+        `- [${a.status}] Q: ${a.questionText}\n  A (verbatim): ${a.answerText}`).join('\n')}`,
+    );
+  }
   const brief = project.brief;
-  if (!brief) return '# ' + project.name + '\n\nAnalysis has not been completed.';
+  if (!brief) {
+    return '# ' + project.name + '\n\nAnalysis has not been completed.\n\n' + round3.join('\n\n') + (round3.length ? '\n' : '');
+  }
   const sections = brief.sections.map(section => `## ${section.title}\n\n${section.content || 'Not Provided'}`).join('\n\n');
   const tasks = project.tasks.length
     ? project.tasks.map(t => `- [${t.done ? 'x' : ' '}] ${t.title} — ${t.classification.replaceAll('-', ' ')}`).join('\n')
@@ -10,7 +38,7 @@ export function projectMarkdown(project: Project): string {
   const questions = project.questions.length
     ? project.questions.map(q => `- [${q.priority}] ${q.text}`).join('\n')
     : 'No unresolved questions.';
-  return `# ${brief.title}\n\n${brief.overview}\n\n${sections}\n\n## Deliverables checklist\n\n${tasks}\n\n## Clarification questionnaire\n\n${questions}\n`;
+  return `# ${brief.title}\n\n${brief.overview}\n\n${sections}\n\n## Deliverables checklist\n\n${tasks}\n\n## Clarification questionnaire\n\n${questions}${round3.length ? `\n\n${round3.join('\n\n')}\n` : '\n'}`;
 }
 export function projectText(project: Project): string {
   return projectMarkdown(project).replace(/^#{1,6}\s/gm, '').replace(/`/g, '');

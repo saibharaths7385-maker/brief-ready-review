@@ -1,0 +1,341 @@
+{
+  "project": "BriefReady",
+  "module": "voice intelligence (W01-W11, covering V01-V15)",
+  "generatedAt": "2026-12-22T12:00:00Z",
+  "commit": "822557f",
+  "commitVerified": "measured at this commit in this workspace; later commits invalidate the counts",
+  "method": "Deterministic suites executed here. Recognition accuracy requires recorded speech, which this workspace does not contain: every such metric is recorded as unmeasured with its reason. No number in this file is estimated or extrapolated.",
+  "deterministic": {
+    "unit": {
+      "command": "npx vitest run",
+      "files": 45,
+      "tests": 731,
+      "passed": 731,
+      "failed": 0
+    },
+    "e2e": {
+      "command": "npx playwright test",
+      "tests": 44,
+      "passed": 44,
+      "failed": 0,
+      "provider": "injected fake recogniser"
+    },
+    "voiceOnly": {
+      "unit": {
+        "files": 13,
+        "tests": 165,
+        "passed": 165,
+        "note": "npx vitest run tests/voice-*.test.ts \u2192 Tests 165 passed (165)"
+      },
+      "e2e": {
+        "file": "e2e/voice.spec.ts",
+        "tests": 20,
+        "passed": 20
+      }
+    },
+    "types": {
+      "command": "npx tsc --noEmit",
+      "result": "clean"
+    },
+    "build": {
+      "command": "npx vite build",
+      "result": "ok"
+    }
+  },
+  "build": {
+    "totalJavaScriptBytes": 844964,
+    "totalJavaScriptGzipBytes": 248790,
+    "largestChunks": [
+      {
+        "file": "index-BWY3pF8y.js",
+        "bytes": 633333,
+        "note": "app shell, engine and all pages (route-level chunks below are lazy)"
+      },
+      {
+        "file": "VoiceInput-DRtiSfHR.js",
+        "bytes": 56196,
+        "note": "voice panel, session, providers, interpreter, vocabulary"
+      },
+      {
+        "file": "AnalysisStudioPage-BsykRDQ3.js",
+        "bytes": 36324
+      },
+      {
+        "file": "QuestionsPage-DqCCg5pw.js",
+        "bytes": 18857
+      }
+    ],
+    "modelDownloaded": false,
+    "measuredOnEightGigabyteLaptop": false,
+    "note": "Bundle sizes are measured; the 8 GB laptop claim is not, and is therefore not made."
+  },
+  "interpreterReadings": {
+    "what": "Deterministic readings of literal transcripts by src/voice/mixed-language.ts. These are reproducible by named tests, not recognition measurements.",
+    "source": "simulated (hand-written transcripts)",
+    "cases": [
+      {
+        "test": "tests/voice-mixed-language.test.ts (\u00a74 specification example)",
+        "transcript": "I need an attendance website, budget twenty thousand hai, Kannada support \u0cac\u0cc7\u0c95\u0cc1, but payment gateway nahi chahiye.",
+        "reading": {
+          "project": "attendance website",
+          "budget": "\u20b920,000 (assumed currency)",
+          "features": [
+            "Kannada support"
+          ],
+          "exclusions": [
+            "payment gateway"
+          ],
+          "languages": [
+            "kn"
+          ]
+        },
+        "transcriptPreserved": true
+      },
+      {
+        "test": "tests/voice-languages.test.ts (romanised Hindi)",
+        "transcript": "Mujhe ek website chahiye, budget bees hazaar, login nahi chahiye.",
+        "reading": {
+          "project": "website",
+          "budget": "\u20b920,000 (assumed currency)",
+          "exclusions": [
+            "login"
+          ]
+        },
+        "transcriptPreserved": true
+      },
+      {
+        "test": "tests/voice-languages.test.ts (romanised Kannada)",
+        "transcript": "Namma oru website beku, budget twenty thousand, payment gateway beda.",
+        "reading": {
+          "project": "website",
+          "budget": "\u20b920,000 (assumed currency)",
+          "exclusions": [
+            "payment gateway"
+          ]
+        },
+        "transcriptPreserved": true
+      },
+      {
+        "test": "tests/voice-mixed-language.test.ts (Indian grouping and a date)",
+        "transcript": "Budget \u20b91,50,000 hai, delivery 15 March 2027.",
+        "reading": {
+          "budget": "\u20b91,50,000 (stated currency)",
+          "dates": [
+            "15 March 2027"
+          ]
+        },
+        "transcriptPreserved": true
+      },
+      {
+        "test": "tests/voice-languages.test.ts (nothing invented for an unsupported interpreter language)",
+        "transcript": "\u0623\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0645\u0648\u0642\u0639 \u062d\u0636\u0648\u0631 \u0648\u063a\u064a\u0627\u0628 \u0628\u0645\u064a\u0632\u0627\u0646\u064a\u0629 \u0639\u0634\u0631\u064a\u0646 \u0623\u0644\u0641 \u0631\u0648\u0628\u064a\u0629.",
+        "reading": {
+          "project": null,
+          "budget": null,
+          "features": [],
+          "exclusions": []
+        },
+        "transcriptPreserved": true
+      }
+    ],
+    "engineReadings": [
+      {
+        "what": "The same reading as it appears in the requirement engine, after src/engine/speech-bridge.ts",
+        "test": "tests/voice-engine-bridge.test.ts + e2e/voice.spec.ts end-to-end case",
+        "transcript": "I need an attendance website, budget twenty thousand hai, Kannada support \u0cac\u0cc7\u0c95\u0cc1, but payment gateway nahi chahiye.",
+        "requirements": [
+          {
+            "category": "objective",
+            "text": "attendance website"
+          },
+          {
+            "category": "budget",
+            "text": "budget twenty thousand hai",
+            "interpretedAmount": {
+              "amount": 20000,
+              "currency": "INR",
+              "assumed": true,
+              "display": "\u20b920,000"
+            }
+          },
+          {
+            "category": "features",
+            "text": "Kannada support"
+          },
+          {
+            "category": "constraints",
+            "text": "payment gateway",
+            "excluded": true
+          }
+        ],
+        "budgetReportedMissing": false,
+        "briefShows": [
+          "\u20b920,000",
+          "Kannada support",
+          "payment gateway [Excluded \u2014 the client ruled this out]"
+        ]
+      }
+    ]
+  },
+  "accuracy": {
+    "status": "BLOCKED",
+    "reason": "No reference audio, recording hardware or speech-provider key exists in this workspace. A scripted recogniser proves application behaviour, not recognition accuracy.",
+    "harness": {
+      "metrics": [
+        "WER",
+        "CER",
+        "number preservation",
+        "date preservation",
+        "latency p50/p95",
+        "corpus coverage"
+      ],
+      "code": "src/voice/evaluation.ts",
+      "tests": "tests/voice-evaluation.test.ts (12) \u2014 the metric code, on synthetic pairs, labelled simulated",
+      "runner": "scripts/voice-eval.mjs \u2014 refuses to emit results when the corpus is incomplete",
+      "corpusManifest": "voice-evaluation/corpus.example.json"
+    },
+    "languages": {
+      "en": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "hi": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "kn": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "ta": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "te": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "ml": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "mr": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "bn": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "gu": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "ar": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "es": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "fr": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      },
+      "de": {
+        "samplesRecorded": 0,
+        "required": 10,
+        "wer": null,
+        "cer": null,
+        "measured": false
+      }
+    },
+    "mixedLanguage": {
+      "samplesRecorded": 0,
+      "required": 50,
+      "wer": null,
+      "measured": false
+    },
+    "latency": {
+      "firstPartialMs": null,
+      "finalSegmentMs": null,
+      "measured": false
+    }
+  },
+  "claimedLanguageSupport": {
+    "manualSelection": 13,
+    "interpreterReadable": 9,
+    "interpreterNotYetWritten": [
+      "ar",
+      "es",
+      "fr",
+      "de"
+    ],
+    "recognitionVerified": 0,
+    "automaticLanguageIdentificationClaimed": false,
+    "providerCodeSwitchingClaimed": false,
+    "note": "Manual selection is a UI fact; recognition is performed by the browser and is recorded as provider-dependent. Automatic language identification and provider code-switching are not claimed anywhere in the product or these documents.",
+    "translations": {
+      "catalogs": [
+        "en",
+        "hi",
+        "kn"
+      ],
+      "locales": 13,
+      "others": "fall back to English strings"
+    }
+  },
+  "privacy": {
+    "rawAudioStored": false,
+    "audioUploadedByBriefReady": false,
+    "backgroundRecording": false,
+    "consentRequiredBeforeFirstRecording": true,
+    "consentRecordedWithDate": true,
+    "consentWithdrawable": true,
+    "micReleasedOnStopCancelErrorUnmountPageHideVisibility": true,
+    "browserVendorDisclosureShown": true,
+    "verifiedBy": [
+      "e2e/voice.spec.ts \u00a78 consent case",
+      "e2e/voice.spec.ts close-panel, navigation and late-permission cases",
+      "tests/voice-microphone.test.ts",
+      "tests/voice-errors.test.ts"
+    ]
+  }
+}

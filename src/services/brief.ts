@@ -19,8 +19,16 @@ function listRequirements(
     const state = r.status === 'unclear' ? tt('brief.label.unclear', ' [Unclear — needs clarification]') : '';
     const optional = r.optional ? tt('brief.label.optional', ' [Optional — not a commitment]') : '';
     const conditional = r.conditional ? tt('brief.label.conditional', ' [Conditional]') : '';
+    /* A ruling-out must never read like a request. */
+    const excluded = r.excluded ? tt('brief.label.excluded', ' [Excluded — the client ruled this out]') : '';
+    /* A spoken figure ("twenty thousand") is shown with what it was read as,
+       beside the untouched wording. */
+    const amount = r.interpretedAmount
+      ? `\n    ${tt('brief.label.readAs', 'Read as')} ${r.interpretedAmount.display}`
+        + (r.interpretedAmount.assumed ? tt('brief.label.assumedCurrency', ' (no currency was spoken — rupees assumed; confirm with the client)') : '')
+      : '';
     const evidence = r.evidence ? `${tt('brief.label.source', ' — Source: ')}“${r.evidence.quote}”` : '';
-    return `- ${r.text}${state}${optional}${conditional}${evidence}`;
+    return `- ${r.text}${excluded}${state}${optional}${conditional}${amount}${evidence}`;
   }).join('\n');
 }
 
@@ -97,6 +105,38 @@ export function createBrief(analysis: Analysis, suggestedTitle = 'Project Brief'
  *  - conditional requirements appear only as low-priority suggestions;
  *  - explicit client deliverables stay distinguishable from derived tasks.
  */
+/** Normalised requirement text used for stable task identity. */
+export function normalizeKeyText(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** Category + normalised text: the identity of "the same requirement". */
+export function requirementKey(category: string, text: string): string {
+  return `${category}|${normalizeKeyText(text)}`;
+}
+
+/** Token overlap (0–1) used to recognise a requirement that was reworded. */
+export function tokenOverlap(a: string, b: string): number {
+  const ta = new Set(normalizeKeyText(a).split(' ').filter(Boolean));
+  const tb = new Set(normalizeKeyText(b).split(' ').filter(Boolean));
+  if (!ta.size || !tb.size) return 0;
+  let shared = 0;
+  for (const token of ta) if (tb.has(token)) shared++;
+  return shared / Math.max(ta.size, tb.size);
+}
+
+/** Stable, short fingerprint of what a checklist task actually asserts. */
+export function taskContentHash(title: string, verificationCondition: string, description: string): string {
+  const text = `${title}\u0000${verificationCondition}\u0000${description}`;
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + c, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(36)}${h2.toString(36)}`;
+}
+
 export function createChecklist(analysis: Analysis): ChecklistItem[] {
   return analysis.requirements
     .filter(r => r.source === 'client' && r.status === 'confirmed' && !r.optional &&
@@ -111,7 +151,9 @@ export function createChecklist(analysis: Analysis): ChecklistItem[] {
           classification: 'suggested' as const,
           priority: 'low' as const,
           verificationCondition: 'Confirm the condition with the client',
-          done: false
+          done: false,
+          requirementKey: requirementKey(r.category, r.text),
+          contentHash: taskContentHash(r.text, 'Confirm the condition with the client', 'Conditional requirement — confirm the triggering condition with the client before scheduling this work. Not a mandatory commitment.')
         };
       }
       return {
@@ -124,7 +166,15 @@ export function createChecklist(analysis: Analysis): ChecklistItem[] {
         classification: r.category === 'deliverables' ? 'confirmed-deliverable' as const : 'derived-requirement' as const,
         priority: r.category === 'deliverables' || r.category === 'acceptance' ? 'high' as const : 'medium' as const,
         verificationCondition: r.category === 'acceptance' ? r.text : 'Not specified by the client',
-        done: false
+        done: false,
+        requirementKey: requirementKey(r.category, r.text),
+        contentHash: taskContentHash(
+          r.text,
+          r.category === 'acceptance' ? r.text : 'Not specified by the client',
+          r.category === 'deliverables'
+            ? 'Explicitly named by the client. Confirm the original evidence before treating this as a contractual handover.'
+            : 'Internal tracking item derived from a confirmed requirement; this task is not an additional contractual commitment.',
+        )
       };
     });
 }
