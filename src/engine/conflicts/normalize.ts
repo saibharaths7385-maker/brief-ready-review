@@ -554,7 +554,7 @@ function fixedEntity(category: RequirementCategory, text: string, context = ''):
   if (category === 'budget' || category === 'commercial') return moneyScope(text, context, category);
   if (category === 'timeline') return 'deadline';
   const businessContext = `${text} ${context}`;
-  if (/\b(?:register(?:ed|ing|ation)?|sign[\s-]?up|create an account|account required|log(?:ged)? in|without an account|guest booking)\b/i.test(businessContext)
+  if (/\b(?:register(?:ed|ing|ation)?|sign[\s-]?up|create an account|account required|log(?:ged)? in|without an account|guest booking)\b/i.test(text)
       && /\b(?:book(?:ing)?|appointments?)\b/i.test(businessContext)) {
     return 'business:appointment-registration';
   }

@@ -147,6 +147,18 @@ describe('Round 3 submission regressions', () => {
     }
   });
 
+  it('does not report a second registration conflict from a partial permission requirement', () => {
+    const input = 'Patients must register before booking appointments. Patients must also be allowed to book without registering.';
+    const result = analyze(input);
+    const conflicts = detectConflicts(result.requirements, result.responsibilities ?? [], input);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].certainty).toBe('confirmed');
+    for (const side of [conflicts[0].first, conflicts[0].second]) {
+      expect(side.evidence).toBeDefined();
+      expect(input.slice(side.evidence!.start, side.evidence!.end)).toBe(side.evidence!.quote);
+    }
+  });
+
   it('does not label a possible earlier milestone and later final deadline as definite contradiction', () => {
     const input = 'Deliver within 15 days. The final deadline is 30 days.';
     const result = analyze(input);
