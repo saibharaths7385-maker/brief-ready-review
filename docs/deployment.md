@@ -10,7 +10,9 @@ npm install
 npm run build        # tsc --noEmit && vite build → dist/
 ```
 
-Verified output: `dist/` ≈ 449 KB (HTML + one JS bundle ~127 KB gzip + one CSS ~5 KB gzip).
+The latest build passed TypeScript and emitted content-hashed JS/CSS chunks to
+`dist/`. Current sizes and lazy-load details are recorded in
+[`../DEPLOYMENT_GUIDE.md`](../DEPLOYMENT_GUIDE.md).
 
 ## Netlify
 
@@ -50,6 +52,13 @@ Pages (Actions workflow or `gh-pages` branch).
 2. Open **Brief editor → Export** — a `.md` download starts.
 3. Settings → Export all projects — a JSON backup downloads.
 4. Reload the page — the project is still listed (LocalStorage persistence).
+
+## Verified production deployment
+
+The Vercel application at <https://briefready-ms.vercel.app/> and GitHub Pages
+were verified against release commit `5144b2925b653346a65c6348381848b5f3c82a72`
+on 2026-12-29. Public critical-case results are in
+[`round3-test-report.md`](round3-test-report.md).
 
 ## Local production preview
 

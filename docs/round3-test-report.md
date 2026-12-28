@@ -4,10 +4,12 @@
 
 These are the latest observed results for the current BriefReady source checkout.
 They supersede the historical run counts and branch/deployment notes further below.
+In Windows PowerShell, set `$env:NODE_OPTIONS='--no-experimental-webstorage'`
+before running the unit suite.
 
 | Check | Observed result |
 |---|---|
-| `NODE_OPTIONS=--no-experimental-webstorage npm.cmd test` | **956 / 956 passed** (57 files) |
+| `npm.cmd test` (with the Node option above) | **957 / 957 passed** (57 files) |
 | `npm.cmd run build` | **Passed** — includes `tsc --noEmit` and the Vite production build |
 | `npm.cmd run test:e2e` | **47 / 47 passed** in Playwright + Chromium |
 | Multilingual benchmark | 520 requests across 13 languages; budget precision **77.4%**, recall **100%**, feature recall **100%**, conflict F1 **93.3%**, evidence faithfulness/offsets **100%**. Full per-language results: [`../evaluation/results.md`](../evaluation/results.md). |
@@ -29,14 +31,21 @@ shaping and physical printer behavior were not independently tested.
 | Scope Change Tracker | Persisted version snapshots and reviewable diffs, stable requirement matching, and restore as a new version. |
 | Interactive Clarification Engine | Validated answer records, preview-before-approval proposals, and approved, traceable updates to accepted requirements and derived outputs. |
 
-### Deployment comparison before release push
+### Deployment verification — 2026-12-29
 
-The latest GitHub `main` commit at this check was `28960161582362a3bdda38e371aba48495af46ea`;
-GitHub reported a successful Vercel deployment status for that commit. The public
-Vercel page referenced `index-CWpe5P7Y.js`, while this modified checkout's local
-production manifest referenced `index-CF3pCtvr.js`. Therefore the public app did
-not yet contain the current unpushed fixes. The final pushed release and public
-bundle must be checked again after deployment.
+- GitHub `main` release commit: `5144b2925b653346a65c6348381848b5f3c82a72`.
+- GitHub Actions build/test/deploy workflow: **success**; GitHub Pages deployment
+  record points to that same commit.
+- Vercel deployment status for that commit: **success**.
+- The public Vercel HTML references `index-6RGyI7YR.js` and
+  `engine-CyJNVPzo.js`, matching the final local `dist/index.html` build manifest.
+- Public browser checks: the ₹25,000 maximum remains confirmed with exact
+  quotation; the attendance-below-75% alert remains a functional requirement;
+  the registration contradiction appears once as one confirmed high-severity
+  conflict with both source quotations and a clarification prompt.
+- Temporary public test projects were deleted after verification.
+
+Live application: [briefready-ms.vercel.app](https://briefready-ms.vercel.app/).
 
 ---
 

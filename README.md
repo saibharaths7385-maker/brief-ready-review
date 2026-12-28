@@ -13,13 +13,13 @@ questionnaire, and a deliverables checklist — all computed offline in the brow
 
 | Check | Result |
 |---|---|
-| Unit/integration tests (Vitest) | **956 / 956 passed** (57 files) |
+| Unit/integration tests (Vitest) | **957 / 957 passed** (57 files) |
 | Browser tests (Playwright + Chromium) | **47 / 47 passed** |
 | TypeScript check + production build | **Passed** (`npm.cmd run build`) |
 | Multilingual benchmark (520 requests, 13 languages) | Budget precision **77.4%**, recall **100%**; feature recall **100%**; conflict F1 **93.3%**; evidence offsets **100%**. See [`evaluation/results.md`](evaluation/results.md) for all rows. |
 | Independent corpus (100 unseen requests) | **98 / 100 fully correct**; conflict judgement **97.1%**; no false confirmations or fabricated requirements. Two known divergences are documented in [`evaluation/independent-results.md`](evaluation/independent-results.md). |
 | Focused unseen regression set | **13 / 13 cases**; exact evidence offsets verified. |
-| Public deployment | Existing Vercel deployment was checked against the GitHub release commit before these local fixes; this release candidate still needs to be pushed and re-verified. |
+| Public deployment | **Verified** — Vercel and GitHub Pages deployed `main` commit `5144b29`; the public Vercel bundle matches the locally built entry and engine chunks. Critical live checks are recorded in the [test report](docs/round3-test-report.md). |
 
 Current run details and honest limits: [`docs/round3-test-report.md`](docs/round3-test-report.md)
 and [`docs/round3-limitations.md`](docs/round3-limitations.md). Readiness is an
@@ -93,8 +93,9 @@ information-completeness score, not a probability of project success.
 ```bash
 npm install
 npm run dev      # open the printed local URL
-npm run test     # 440 unit/integration tests (dev + unseen + hi/kn/mr/te/ta/ml + audit regressions)
+npm run test     # 957 unit/integration tests across 57 files
 npm run build    # type check + production bundle in dist/
+npm run test:e2e # Playwright browser suite
 ```
 
 Requires a current Node.js LTS (verified on Node v20.20.2). Works on Windows 10/11,
@@ -131,7 +132,7 @@ BriefReady/
 │   ├── services/ · storage/ · export/ · settings.ts
 │   ├── templates/ · types/ · utils/
 │
-├── tests/                        # 57 Vitest files / 956 passing tests, including
+├── tests/                        # 57 Vitest files / 957 passing tests, including
 │   │                             #   multilingual, conflict, scope and state regressions
 ├── e2e/                          # Playwright browser coverage (47 passing tests)
 ├── scripts/                      # source-zip packaging helper
@@ -205,4 +206,5 @@ Start with [`docs/round3-implementation.md`](docs/round3-implementation.md);
 demo: [`docs/round3-demo-script.md`](docs/round3-demo-script.md);
 commitments: [`docs/round3.md`](docs/round3.md).
 
-> The Round 2 deployment was not modified; this branch is for review only.
+> The Vercel and GitHub Pages deployments were verified against release commit
+> `5144b29`; see the [deployment verification](docs/round3-test-report.md).

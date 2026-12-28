@@ -7,36 +7,29 @@ variables. If a host can serve files, it can serve BriefReady.
 
 ```bash
 npm ci
-npx tsc --noEmit          # types
-npx vitest run            # 798 unit/integration tests (50 files)
-npx vite build            # static bundle in dist/
-npx playwright test       # 46 browser tests against the built bundle
-npm run preview           # serves dist/ on 0.0.0.0:4173
+npm run build             # tsc --noEmit + Vite production bundle
+npm run test:e2e          # Playwright browser tests
 ```
 
-Build order matters for the browser suite: Playwright runs the **built** bundle,
-so `npx vite build` must run before `npx playwright test`.
+On the verified Windows environment, the complete unit suite was run with
+`$env:NODE_OPTIONS='--no-experimental-webstorage'` followed by `npm.cmd test`;
+it passed **957 tests across 57 files**. The browser suite passed **47/47**.
 
-## 2. Bundle shape (measured, this commit)
+## 2. Bundle shape (measured 2026-12-29)
 
 | Chunk | Raw | gzip | Loaded |
 |-------|-----|------|--------|
-| `index` (shell) | 49.1 kB | 15.2 kB | initial |
-| `vendor-react` | 141.8 kB | 45.4 kB | initial |
-| `vendor-motion` | 107.0 kB | 35.1 kB | initial |
-| `index.css` | 35.0 kB | 8.2 kB | initial |
-| `vendor-zod` | 53.5 kB | 12.2 kB | initial |
-| `engine` | 189.4 kB | 75.1 kB | startup (statically imported by the shell) |
-| `language` (i18n + voice) | 81.8 kB | 29.9 kB | startup |
-| pages (Overview, Analysis, Brief, Questions, Deliverables, Risks, Conflicts, Scope, Workspace, Settings) | 4–36 kB each | 1.5–9.5 kB each | **on demand** |
+| `index` (shell) | 52.66 kB | 16.10 kB | initial |
+| `vendor-react` | 141.83 kB | 45.44 kB | initial |
+| `vendor-motion` | 106.95 kB | 35.07 kB | initial |
+| `index.css` | 34.96 kB | 8.23 kB | initial |
+| `vendor-zod` | 53.45 kB | 12.22 kB | initial |
+| `engine` | 227.94 kB | 87.63 kB | startup |
+| `language` (i18n + voice) | 79.70 kB | 29.19 kB | startup |
+| lazy page chunks | 4.33–35.84 kB each | 1.50–9.46 kB each | **on demand** |
 
-Total JavaScript 864 kB raw / ~232 kB gzip. Every page is a dynamic import, so
-opening BriefReady does not download the Settings page, the conflict centre or the
-scope tracker.
-
-**Honest limitation:** the analysis engine is a separate cacheable chunk but is
-still fetched at startup, because the application shell imports it statically.
-Moving that behind a dynamic import is the next performance step and is not done.
+Vite emits content-hashed filenames; the local production manifest and deployed
+entry/engine assets were compared during release verification.
 
 ## 3. Free hosting options
 
@@ -53,13 +46,14 @@ Any of these work with a static `dist/`:
 Because there is no backend, there is nothing to configure: no secrets, no
 database URL, no CORS setup. Guest mode works immediately on a fresh profile.
 
-## 4. Deployment status — not claimed
+## 4. Deployment status — verified
 
-The public URL has **not** been opened from this environment, so this project
-makes no claim that a deployment is live. What exists is a verified static build
-(`npx vite build` succeeded, browser tests ran against that build) and the
-hosting instructions above. The tracker records this as
-`M9-03 IMPLEMENTED, NOT FULLY VERIFIED` for exactly that reason.
+On 2026-12-29, GitHub commit `5144b2925b653346a65c6348381848b5f3c82a72` deployed
+successfully to Vercel and GitHub Pages. The public Vercel HTML's
+`index-6RGyI7YR.js` and `engine-CyJNVPzo.js` match the local production build.
+Budget cap, attendance alert, and registration contradiction behavior were
+checked in the public application. See
+[`docs/round3-test-report.md`](docs/round3-test-report.md) for the observed checks.
 
 ## 5. If credentials for a workspace ever become available
 

@@ -30,7 +30,7 @@ const textExtensions = new Set([
   '.cjs', '.css', '.html', '.js', '.json', '.md', '.mjs', '.ts', '.tsx',
   '.txt', '.yaml', '.yml'
 ]);
-const excludedFile = /^(?:\.env(?:\..*)?|.*\.(?:db|sqlite|sqlite3))$/i;
+const excludedFile = /^(?:\.env(?:\..*)?|BriefReady-FINAL-Complete\.txt|.*\.(?:db|sqlite|sqlite3))$/i;
 const sourceFiles = [];
 
 function collectTextFiles(directory) {
