@@ -558,10 +558,14 @@ function fixedEntity(category: RequirementCategory, text: string, context = ''):
       && /\b(?:book(?:ing)?|appointments?)\b/i.test(businessContext)) {
     return 'business:appointment-registration';
   }
-  const dataSubject = businessContext.match(/\b(patient|medical|user|customer|personal|health|booking|payment)\s+(?:records?|data|information|details)\b/i);
-  const hasDataSubject = Boolean(dataSubject) || /\b(?:data|records?|information|details)\b/i.test(businessContext);
-  if (hasDataSubject
-      && /\b(?:stor(?:e|ed|ing)|sav(?:e|ed|ing)|retain(?:ed|ing)?|keep|kept)\b/i.test(businessContext)) {
+  /* The action must be in the requirement itself. A short extracted
+     audience/platform label may share a source sentence with a storage
+     prohibition, but does not independently require data storage. Recognize
+     nominal forms such as "permanent storage" and "data retention" too. */
+  const dataSubject = text.match(/\b(patient|medical|user|customer|personal|health|booking|payment)\s+(?:records?|data|information|details)\b/i);
+  const hasDataSubject = Boolean(dataSubject) || /\b(?:data|records?|information|details)\b/i.test(text);
+  if (category !== 'audience' && category !== 'platform' && hasDataSubject
+      && /\b(?:stor(?:e|es|ed|ing|age)|sav(?:e|es|ed|ing)|retain(?:s|ed|ing)?|retention|keep(?:s|ing)?|kept)\b/i.test(text)) {
     return `business:data-storage:${(dataSubject?.[1] ?? 'general').toLowerCase()}`;
   }
   /* ‘page-count’ only when the sentence states a NUMBER of pages. Every page

@@ -95,6 +95,12 @@ function isFixedEntity(entity: string): boolean {
 }
 
 function sameEntity(a: NormalizedRequirement, b: NormalizedRequirement): boolean {
+  // Business rules compare the same action and subject; a shared noun is
+  // not an obligation. Never fall back to token containment for one side
+  // of a recognized business rule (e.g. "Patients" vs patient data storage).
+  if (a.entity.startsWith('business:') || b.entity.startsWith('business:')) {
+    return a.entity === b.entity;
+  }
   const aFixed = isFixedEntity(a.entity) || TECH_LIKE.has(a.entity);
   const bFixed = isFixedEntity(b.entity) || TECH_LIKE.has(b.entity);
   if (a.category === b.category) {
